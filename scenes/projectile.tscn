@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/projectile.gd" id="1_projectile"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_projectile"]
-size = Vector2(28, 10)
+[sub_resource type="CircleShape2D" id="CircleShape2D_projectile"]
+radius = 15.0
 
 [node name="Projectile" type="Area2D"]
 collision_layer = 4
@@ -11,8 +11,12 @@ collision_mask = 2
 script = ExtResource("1_projectile")
 
 [node name="Body" type="Polygon2D" parent="."]
-color = Color(0.97, 0.87, 0.2, 1)
-polygon = PackedVector2Array(-14, -5, 10, -5, 16, 0, 10, 5, -14, 5)
+color = Color(0.84, 0.88, 0.94, 1)
+polygon = PackedVector2Array(0, -18, 5, -5, 18, 0, 5, 5, 0, 18, -5, 5, -18, 0, -5, -5)
+
+[node name="Core" type="Polygon2D" parent="."]
+color = Color(0.2, 0.23, 0.3, 1)
+polygon = PackedVector2Array(0, -6, 6, 0, 0, 6, -6, 0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("RectangleShape2D_projectile")
+shape = SubResource("CircleShape2D_projectile")

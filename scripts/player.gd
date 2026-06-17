@@ -10,7 +10,8 @@ signal death_animation_finished
 @export var move_speed := 240.0
 @export var magnet_radius := 96.0
 
-@onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var sprite: Sprite2D = $Sprite2D
+@onready var animation_player: AnimationPlayer = $AnimationPlayer
 
 var health := max_health
 var level := 1
@@ -23,8 +24,8 @@ var dying := false
 
 func _ready() -> void:
 	add_to_group("player")
-	animated_sprite.animation_finished.connect(_on_animation_finished)
-	animated_sprite.play("idle")
+	animation_player.animation_finished.connect(_on_animation_finished)
+	animation_player.play("idle")
 	health_changed.emit(health, max_health)
 	xp_changed.emit(xp, xp_required, level)
 
@@ -53,7 +54,7 @@ func take_damage(amount: int, use_invulnerability := true) -> void:
 	if use_invulnerability:
 		invulnerable_time = 0.45
 	hit_flash_time = 0.16
-	animated_sprite.play("hit")
+	animation_player.play("hit")
 	health_changed.emit(health, max_health)
 
 	if health <= 0:
@@ -67,7 +68,7 @@ func play_death() -> void:
 	dying = true
 	velocity = Vector2.ZERO
 	hit_flash_time = 0.0
-	animated_sprite.play("death")
+	animation_player.play("death")
 
 
 func add_xp(amount: int) -> void:
@@ -108,13 +109,13 @@ func _update_animation(input_vector: Vector2) -> void:
 
 	if input_vector.length_squared() > 0.0:
 		if input_vector.x != 0.0:
-			animated_sprite.flip_h = input_vector.x < 0.0
-		if animated_sprite.animation != "walk":
-			animated_sprite.play("walk")
-	elif animated_sprite.animation != "idle":
-		animated_sprite.play("idle")
+			sprite.flip_h = input_vector.x < 0.0
+		if animation_player.current_animation != "walk":
+			animation_player.play("walk")
+	elif animation_player.current_animation != "idle":
+		animation_player.play("idle")
 
 
-func _on_animation_finished() -> void:
-	if dying and animated_sprite.animation == "death":
+func _on_animation_finished(animation_name: StringName) -> void:
+	if dying and animation_name == "death":
 		death_animation_finished.emit()

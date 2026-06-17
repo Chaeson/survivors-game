@@ -2,6 +2,7 @@ extends Area2D
 
 @export var speed := 650.0
 @export var lifetime := 1.25
+@export var spin_speed := 18.0
 
 var damage := 8
 var direction := Vector2.RIGHT
@@ -18,11 +19,12 @@ func setup(start: Vector2, aim_direction: Vector2, hit_damage: int, pierce_count
 	direction = aim_direction.normalized()
 	damage = hit_damage
 	pierce = pierce_count
-	rotation = direction.angle()
+	rotation = randf() * TAU
 
 
 func _process(delta: float) -> void:
 	global_position += direction * speed * delta
+	rotation += spin_speed * delta
 	lifetime -= delta
 	if lifetime <= 0.0:
 		queue_free()

@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/upgrade_panel.tscn" id="3_upgrade"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/forest_floor.svg" id="4_forest_floor"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -10,14 +11,22 @@ script = ExtResource("1_main")
 [node name="World" type="Node2D" parent="."]
 
 [node name="Background" type="ColorRect" parent="World"]
+z_index = -100
 offset_left = -5000.0
 offset_top = -5000.0
 offset_right = 5000.0
 offset_bottom = 5000.0
-color = Color(0.055, 0.05, 0.07, 1)
+color = Color(0.036, 0.12, 0.055, 1)
+
+[node name="ForestFloor" type="Sprite2D" parent="World"]
+z_index = -90
+texture = ExtResource("4_forest_floor")
+modulate = Color(1.25, 1.25, 1.25, 1)
+scale = Vector2(16, 16)
 
 [node name="Grid" type="Line2D" parent="World"]
-modulate = Color(0.18, 0.17, 0.22, 0.26)
+z_index = -80
+modulate = Color(0.33, 0.43, 0.28, 0.16)
 width = 2.0
 points = PackedVector2Array(-2000, 0, 2000, 0, 0, -2000, 0, 2000)
 
