@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmbvgnohodn4a"
-path="res://.godot/imported/2d_animation_player-run.webp-9b2e9bafaaf16be5012a6f43c53f9e7a.ctex"
+uid="uid://dd6vdvj3voj1d"
+path="res://.godot/imported/warden.png-f695ff07d1f522a6f5305d0c750a8d97.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/player/docs/2d_animation_player-run.webp"
-dest_files=["res://.godot/imported/2d_animation_player-run.webp-9b2e9bafaaf16be5012a6f43c53f9e7a.ctex"]
+source_file="res://assets/sprites/player/survivors/warden.png"
+dest_files=["res://.godot/imported/warden.png-f695ff07d1f522a6f5305d0c750a8d97.ctex"]
 
 [params]
 

@@ -4,8 +4,8 @@ signal upgrade_selected(upgrade_id: String)
 
 const UPGRADES := {
 	"damage": {
-		"title": "강화 탄환",
-		"body": "피해량 +4"
+		"title": "날카로운 힘",
+		"body": "모든 기본 공격의 피해량 +6"
 	},
 	"fire_rate": {
 		"title": "빠른 주문",
@@ -26,6 +26,10 @@ const UPGRADES := {
 	"health": {
 		"title": "붉은 심장",
 		"body": "최대 체력 +20 및 회복"
+	},
+	"aura": {
+		"title": "달빛 결계",
+		"body": "주변의 적에게 주기적으로 피해"
 	}
 }
 
@@ -34,6 +38,7 @@ const UPGRADES := {
 
 
 func _ready() -> void:
+	theme = preload("res://scripts/game_theme.gd").make_theme()
 	hide()
 
 
@@ -42,13 +47,14 @@ func show_choices(level: int) -> void:
 	title_label.text = "레벨 %d 달성" % level
 
 	for child in button_box.get_children():
+		button_box.remove_child(child)
 		child.queue_free()
 
 	var ids := UPGRADES.keys()
 	ids.shuffle()
 	for id in ids.slice(0, 3):
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(360, 72)
+		button.custom_minimum_size = Vector2(380, 94)
 		button.text = "%s\n%s" % [UPGRADES[id]["title"], UPGRADES[id]["body"]]
 		button.pressed.connect(_select.bind(id))
 		button_box.add_child(button)
@@ -57,6 +63,7 @@ func show_choices(level: int) -> void:
 
 
 func _select(upgrade_id: String) -> void:
+	if not visible:
+		return
 	hide()
-	get_tree().paused = false
 	upgrade_selected.emit(upgrade_id)

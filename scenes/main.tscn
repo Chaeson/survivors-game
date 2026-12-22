@@ -1,34 +1,51 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/upgrade_panel.tscn" id="3_upgrade"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/forest_floor.svg" id="4_forest_floor"]
+[ext_resource type="Script" path="res://scripts/moonlit_forest.gd" id="4_forest_floor"]
+[ext_resource type="Shader" path="res://assets/backgrounds/forest_shade.gdshader" id="7_shade"]
+[ext_resource type="Script" path="res://scripts/mobile_hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="6_touch"]
+[ext_resource type="Script" path="res://scripts/forest_threats.gd" id="8_threats"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shade"]
+resource_local_to_scene = true
+shader = ExtResource("7_shade")
+
+[sub_resource type="Gradient" id="Gradient_firefly"]
+offsets = PackedFloat32Array(0, 0.16, 0.48, 1)
+colors = PackedColorArray(1, 1, 0.78, 1, 1, 0.87, 0.36, 0.88, 0.91, 0.9, 0.32, 0.13, 0.8, 0.93, 0.42, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_firefly"]
+gradient = SubResource("Gradient_firefly")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_glimmer"]
+offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.75, 1, 1, 1, 0.35, 1, 1, 1, 0)
 
 [node name="Main" type="Node2D"]
+process_mode = 3
 script = ExtResource("1_main")
 
 [node name="World" type="Node2D" parent="."]
+process_mode = 1
 
-[node name="Background" type="ColorRect" parent="World"]
-z_index = -100
-offset_left = -5000.0
-offset_top = -5000.0
-offset_right = 5000.0
-offset_bottom = 5000.0
-color = Color(0.036, 0.12, 0.055, 1)
-
-[node name="ForestFloor" type="Sprite2D" parent="World"]
+[node name="ForestFloor" type="Node2D" parent="World"]
 z_index = -90
-texture = ExtResource("4_forest_floor")
-modulate = Color(1.25, 1.25, 1.25, 1)
-scale = Vector2(16, 16)
+script = ExtResource("4_forest_floor")
 
-[node name="Grid" type="Line2D" parent="World"]
-z_index = -80
-modulate = Color(0.33, 0.43, 0.28, 0.16)
-width = 2.0
-points = PackedVector2Array(-2000, 0, 2000, 0, 0, -2000, 0, 2000)
+[node name="Ground" type="Sprite2D" parent="World/ForestFloor"]
+show_behind_parent = true
+texture_filter = 1
+texture_repeat = 3
+modulate = Color(0.78, 0.83, 0.92, 1)
+region_enabled = true
 
 [node name="Pickups" type="Node2D" parent="World"]
 unique_name_in_owner = true
@@ -39,6 +56,9 @@ unique_name_in_owner = true
 [node name="Enemies" type="Node2D" parent="World"]
 unique_name_in_owner = true
 
+[node name="Threats" type="Node2D" parent="World"]
+script = ExtResource("8_threats")
+
 [node name="Player" parent="World" instance=ExtResource("2_player")]
 unique_name_in_owner = true
 
@@ -48,80 +68,39 @@ position_smoothing_speed = 8.0
 zoom = Vector2(0.95, 0.95)
 enabled = true
 
+[node name="Fireflies" type="CPUParticles2D" parent="World/Player"]
+z_index = -10
+amount = 42
+lifetime = 4.3
+preprocess = 4.3
+texture = SubResource("Texture_firefly")
+emission_shape = 3
+emission_rect_extents = Vector2(465, 725)
+direction = Vector2(0, -1)
+spread = 50.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 8.0
+initial_velocity_max = 19.0
+scale_amount_min = 0.45
+scale_amount_max = 0.95
+color_ramp = SubResource("Gradient_glimmer")
+
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
-[node name="HUD" type="Control" parent="CanvasLayer"]
+[node name="ForestShade" type="ColorRect" parent="CanvasLayer"]
+material = SubResource("ShaderMaterial_shade")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+mouse_filter = 2
 
-[node name="TopBar" type="HBoxContainer" parent="CanvasLayer/HUD"]
-offset_left = 18.0
-offset_top = 16.0
-offset_right = 746.0
-offset_bottom = 48.0
-theme_override_constants/separation = 18
-
-[node name="HealthLabel" type="Label" parent="CanvasLayer/HUD/TopBar"]
+[node name="TouchJoystick" type="Control" parent="CanvasLayer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
-theme_override_font_sizes/font_size = 18
-text = "체력 100 / 100"
+script = ExtResource("6_touch")
 
-[node name="LevelLabel" type="Label" parent="CanvasLayer/HUD/TopBar"]
+[node name="HUD" type="Control" parent="CanvasLayer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(90, 0)
-theme_override_font_sizes/font_size = 18
-text = "레벨 1"
-
-[node name="TimerLabel" type="Label" parent="CanvasLayer/HUD/TopBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 0)
-theme_override_font_sizes/font_size = 18
-text = "00:00"
-
-[node name="KillLabel" type="Label" parent="CanvasLayer/HUD/TopBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
-theme_override_font_sizes/font_size = 18
-text = "처치 0"
-
-[node name="XPBar" type="ProgressBar" parent="CanvasLayer/HUD"]
-unique_name_in_owner = true
-offset_left = 18.0
-offset_top = 56.0
-offset_right = 418.0
-offset_bottom = 76.0
-show_percentage = false
-max_value = 10.0
-
-[node name="HintLabel" type="Label" parent="CanvasLayer/HUD"]
-offset_left = 18.0
-offset_top = 86.0
-offset_right = 520.0
-offset_bottom = 112.0
-theme_override_font_sizes/font_size = 14
-text = "WASD / 방향키 이동 - 공격은 가장 가까운 적에게 자동 발사"
-
-[node name="MessageLabel" type="Label" parent="CanvasLayer/HUD"]
-unique_name_in_owner = true
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -320.0
-offset_top = -80.0
-offset_right = 320.0
-offset_bottom = 80.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_font_sizes/font_size = 30
-text = "게임 오버"
+script = ExtResource("5_hud")
 
 [node name="UpgradePanel" parent="CanvasLayer" instance=ExtResource("3_upgrade")]
 unique_name_in_owner = true

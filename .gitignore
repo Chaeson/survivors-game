@@ -1,3 +1,17 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+/build/
+/.build-tools/
+/.xcodebuildmcp/
+export_credentials.cfg
+*.xcuserstate
+xcuserdata/
+
+# App Review notes and local signing credentials
+/store/app-store-ko.md
+*.p8
+*.p12
+*.mobileprovision
+*.keystore
+*.jks

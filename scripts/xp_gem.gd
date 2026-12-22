@@ -6,6 +6,7 @@ signal collected(value: int)
 @export var pull_speed := 360.0
 
 var player: Node2D
+var taken := false
 
 
 func _ready() -> void:
@@ -37,6 +38,7 @@ func _on_body_entered(body: Node2D) -> void:
 
 
 func _try_collect(body: Node) -> void:
-	if body.is_in_group("player"):
+	if not taken and body.is_in_group("player"):
+		taken = true
 		collected.emit(value)
 		queue_free()

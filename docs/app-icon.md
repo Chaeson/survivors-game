@@ -1,0 +1,11 @@
+# 밤의 숲 아이콘
+
+[황혼의 추적자 기본 의상](../assets/sprites/player/survivors/warden.png)을 캐릭터 참고 자료로 사용했습니다. 달빛이 비치는 숲과 은빛 머리, 청록색 고리칼을 중심으로 구성했습니다.
+
+[배포용 원본](../assets/nightfall.png)은 Godot에서 내보낸 1024×1024 불투명 PNG입니다. iOS용 아이콘과 프로젝트의 공통 아이콘에 같은 리소스를 지정합니다. 생성한 고해상도 원본은 이 Mac의 `build/launch/forest-icon-source.png`에 있습니다.
+
+## 제작 요청
+
+```text
+Create the final SQUARE full-bleed app icon artwork for an original Korean dark fantasy pixel-action mobile game, Nightfall Survivors. The attached sprite sheet is ONLY the character reference for the silver-haired elf huntress and her weapon. Draw one new close-up portrait, NOT a sprite sheet. A sophisticated, beautifully art-directed small-format RPG icon that reads instantly on the iPhone home screen. A single fierce adult woman in dramatic right-facing three-quarter view, her vivid turquoise eye and brow near the upper right third and determined angular face strongly lit in warm peach/gold, short swept-back moon-silver hair in large pointed stylized clusters, a visible long pointed elf ear toward the left. Rich teal high scarf around her jaw with a tuft of ivory fur, bronze armor. ONE luminous cyan crescent edge of her ancient thick gold-trimmed sharpened throwing ring sweeps diagonally across the lower right foreground from the bottom edge to the right edge, framing the face, like in the game. Behind her, a bold pale amber moon in deep midnight-blue and petrol-teal night sky, jagged dark silhouettes of a haunted pine forest around the outer edges. Very few small glowing motes. Graphic storytelling through strong connected masses, dramatic warm/cool separation, high-value silver hair against near-black pines, bright edge light and deep dark outlines. Exquisite premium hand-pixelled 16-bit fantasy key art with modern polish, clearly intentional sharp chunky stepped pixel clusters and controlled palette. Keep forms clean and iconic even at 60px. Her face and silver hair fill 80 percent of the square. Leave breathing room at the corners. Absolutely no lettering, numbers, logos, borders, panels, inset frame, round corners, decorative outline around square, transparency, mockup, extra characters, collage, grid or UI. The illustration covers the entire square edge to edge with opaque color, all four square corners completely filled.
+```

@@ -1,201 +1,372 @@
 extends Node2D
 
+const Bestiary = preload("res://scripts/forest_bestiary.gd")
+const Profile = preload("res://scripts/moon_profile.gd")
+const Orbit = preload("res://scripts/orbit_blades.gd")
+const FootTrail = preload("res://scripts/foot_trail.gd")
+const RUN_DURATION := 300.0
+const BLOOD_MOON_START := RUN_DURATION - 30.0
+const MOON_SPEED := 1.1
+const MAX_ENEMIES := 140
+const BOSS_INTERVAL := 60.0
+const MIN_NEW_WAVE_ENEMIES := 3
+const MAX_PICKUPS := 180
+const GENERATED_SHEET_PATH := "res://assets/sprites/player/lpc/player_sheet.png"
+
 @export var enemy_scene: PackedScene = preload("res://scenes/enemy.tscn")
 @export var projectile_scene: PackedScene = preload("res://scenes/projectile.tscn")
 @export var xp_gem_scene: PackedScene = preload("res://scenes/xp_gem.tscn")
-
-@onready var player: CharacterBody2D = %Player
+@export var save_records := true
+@onready var player = %Player
 @onready var enemies: Node2D = %Enemies
 @onready var projectiles: Node2D = %Projectiles
 @onready var pickups: Node2D = %Pickups
-@onready var health_label: Label = %HealthLabel
-@onready var level_label: Label = %LevelLabel
-@onready var xp_bar: ProgressBar = %XPBar
-@onready var timer_label: Label = %TimerLabel
-@onready var kill_label: Label = %KillLabel
-@onready var message_label: Label = %MessageLabel
-@onready var upgrade_panel: Control = %UpgradePanel
+@onready var hud = %HUD
+@onready var joystick = %TouchJoystick
+@onready var upgrade_panel = %UpgradePanel
+@onready var world: Node2D = $World
+@onready var threats = $World/Threats
 
 var elapsed := 0.0
 var spawn_timer := 0.0
 var shoot_timer := 0.0
-var damage := 8
-var fire_interval := 0.72
+var damage := 12
+var fire_interval := 0.65
 var pierce := 0
+var shot_count := 1
 var kills := 0
 var game_over := false
-var can_restart := false
+var character_selected := false
 var next_boss_time := 45.0
-var boss_interval := 60.0
-
+var best_time := 0.0
+var pending_levels: Array[int] = []
+var state := "menu"
+var banner_time := 0.0
+var aura_level := 0
+var aura_timer := 0.0
+var blood_moon := false
+var profile := Profile.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().paused = false
-	randomize()
-	player.health_changed.connect(_on_player_health_changed)
-	player.xp_changed.connect(_on_player_xp_changed)
+	Engine.max_fps = 60
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	threats.summon_requested.connect(_summon_spirits)
+	player.mobile_input = joystick
+	player.hide()
+	player.health_changed.connect(hud.update_health)
+	player.xp_changed.connect(hud.update_xp)
 	player.leveled_up.connect(_on_player_leveled_up)
 	player.died.connect(_on_player_died)
 	upgrade_panel.upgrade_selected.connect(_on_upgrade_selected)
-	message_label.hide()
-
+	hud.character_selected.connect(_select_character)
+	hud.pause_requested.connect(pause_game)
+	hud.resume_requested.connect(resume_game)
+	hud.restart_requested.connect(restart_game)
+	profile.load_profile(Profile.PATH if save_records else "")
+	hud.profile = profile
+	best_time = profile.best
+	get_tree().paused = true
+	hud.show_start(best_time)
+	hud.update_health(player.health, player.max_health)
+	hud.update_xp(player.xp, player.xp_required, player.level)
 
 func _process(delta: float) -> void:
-	if game_over:
-		if can_restart and Input.is_action_just_pressed("ui_accept"):
-			get_tree().paused = false
-			get_tree().reload_current_scene()
+	if state != "playing" or get_tree().paused:
 		return
-
-	if get_tree().paused:
+	elapsed = minf(elapsed + delta, RUN_DURATION)
+	if elapsed >= RUN_DURATION:
+		_finish_run(true)
 		return
-
-	elapsed += delta
 	spawn_timer -= delta
 	shoot_timer -= delta
-
+	aura_timer -= delta
+	banner_time -= delta
+	if banner_time <= 0.0:
+		hud.banner_label.text = ""
+	if elapsed >= BLOOD_MOON_START:
+		_update_blood_moon()
+	if elapsed >= next_boss_time and enemies.get_child_count() < MAX_ENEMIES:
+		var boss_level := _enemy_level() + 1
+		_spawn_enemy(boss_level, true)
+		next_boss_time += BOSS_INTERVAL
+		hud.banner_label.text = "%s 출현" % Bestiary.boss_name(boss_level, profile.chapel)
+		banner_time = 4.0
 	if spawn_timer <= 0.0:
 		_spawn_wave()
-		var level := _enemy_level()
-		spawn_timer = maxf(0.22, 1.18 - float(level - 1) * 0.09)
-
-	if elapsed >= next_boss_time:
-		_spawn_boss()
-		next_boss_time += boss_interval
-
+		spawn_timer = maxf(0.38, 1.10 - float(_enemy_level() - 1) * 0.075)
 	if shoot_timer <= 0.0:
 		_fire_at_nearest_enemy()
 		shoot_timer = fire_interval
+	if aura_level > 0 and aura_timer <= 0.0:
+		_fire_aura()
+		aura_timer = 1.3
+	hud.update_run(elapsed, kills, _enemy_level())
+	hud.update_hint(elapsed, threats.warning())
 
-	timer_label.text = _format_time(elapsed)
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if state == "playing":
+			pause_game()
+		elif state == "paused":
+			resume_game()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_instance_valid(joystick):
+			joystick.reset()
+		if state == "playing":
+			pause_game()
+
+func _select_character(selected_weapon_type: int) -> void:
+	if state != "menu" or selected_weapon_type < 0 or selected_weapon_type > 3:
+		return
+	if selected_weapon_type == 3 and not profile.owned.warden:
+		return
+	character_selected = true
+	var costume: int = profile.equipped_skin()
+	player.configure_loadout(selected_weapon_type, GENERATED_SHEET_PATH, costume)
+	if costume > 0:
+		var trail := FootTrail.new()
+		trail.skin = costume
+		player.add_child(trail)
+	match selected_weapon_type:
+		0:
+			damage = 30
+			fire_interval = 0.50
+			player.max_health = 140
+			player.health = 140
+		1:
+			damage = 14
+			fire_interval = 0.55
+		2:
+			damage = 9
+			shot_count = 3
+			fire_interval = 0.85
+		3:
+			damage = 17
+			fire_interval = 0.96
+	damage += profile.ranks.power
+	player.max_health += 8 * profile.ranks.heart
+	player.health = player.max_health
+	player.move_speed += 6 * profile.ranks.stride
+	player.magnet_radius += 12 * profile.ranks.pull
+	if profile.orbit:
+		player.add_child(Orbit.new())
+	if profile.chapel:
+		$World/ForestFloor.enter_chapel()
+	player.show()
+	hud.update_health(player.health, player.max_health)
+	state = "playing"
+	joystick.enabled = true
+	get_tree().paused = false
+
+func _update_blood_moon() -> void:
+	if not blood_moon:
+		blood_moon = true
+		hud.show_blood_moon()
+		banner_time = 4.0
+		for enemy in enemies.get_children():
+			enemy.moon_speed = MOON_SPEED
+	var light := smoothstep(BLOOD_MOON_START, BLOOD_MOON_START + 3.0, elapsed)
+	$World/ForestFloor.modulate = Color.WHITE.lerp(Color(1.32, 0.62, 0.66), light)
+	$World/Player/Fireflies.modulate = Color.WHITE.lerp(Color(1.6, 0.42, 0.22), light)
+	$CanvasLayer/ForestShade.material.set_shader_parameter("moonlight", light)
+
+func _wave_limit() -> int:
+	# Even a completely surrounded player should see each new wave and every boss.
+	var remaining_bosses := maxi(0, ceili((RUN_DURATION - next_boss_time) / BOSS_INTERVAL))
+	var remaining_waves := Bestiary.WAVE_NAMES.size() - _enemy_level()
+	return MAX_ENEMIES - remaining_bosses - remaining_waves * MIN_NEW_WAVE_ENEMIES
 
 func _spawn_wave() -> void:
 	var level := _enemy_level()
-	var count := 1 + int(float(level - 1) * 0.65)
-	if randf() < 0.20 + float(level - 1) * 0.05:
-		count += 1
-
+	var limit := _wave_limit()
+	var count := 2 + int((level - 1) * 0.5)
+	var shortage := enemies.get_child_count() + count - limit
+	if shortage > 0:
+		_retire_offscreen_enemies(level, shortage)
+	count = mini(count, limit - enemies.get_child_count())
+	var start_angle := randf() * TAU
 	for i in range(count):
-		_spawn_enemy(level, false)
+		var angle := start_angle + i * TAU / count if blood_moon else randf() * TAU
+		_spawn_enemy(level, false, angle)
 
+func _summon_spirits(points: PackedVector2Array) -> void:
+	var shortage := enemies.get_child_count() + points.size() - _wave_limit()
+	if shortage > 0:
+		_retire_offscreen_enemies(_enemy_level(), shortage)
+	for point in points:
+		if enemies.get_child_count() >= _wave_limit():
+			break
+		if point.distance_to(player.global_position) > 85.0:
+			_add_enemy(1, false, false, point)
 
-func _spawn_boss() -> void:
-	_spawn_enemy(_enemy_level() + 1, true)
+func _retire_offscreen_enemies(level: int, count: int) -> void:
+	var camera: Camera2D = $World/Player/Camera2D
+	var size := get_viewport_rect().size / camera.zoom
+	var visible_area := Rect2(camera.get_screen_center_position() - size * 0.5, size).grow(80.0)
+	for enemy in enemies.get_children():
+		if enemy.is_boss or enemy.enemy_level >= level or visible_area.has_point(enemy.global_position):
+			continue
+		enemies.remove_child(enemy)
+		enemy.queue_free()
+		count -= 1
+		if count <= 0:
+			break
 
+func _spawn_enemy(level: int, boss: bool, angle := -1.0) -> void:
+	if enemies.get_child_count() >= MAX_ENEMIES:
+		return
+	if angle < 0.0:
+		angle = randf() * TAU
+	# Spawn outside the viewport, including tall phone aspect ratios.
+	var view_size: Vector2 = get_viewport_rect().size / $World/Player/Camera2D.zoom
+	var direction := Vector2.RIGHT.rotated(angle)
+	var edge := minf(view_size.x / maxf(absf(direction.x), 0.01), view_size.y / maxf(absf(direction.y), 0.01)) * 0.5
+	var point: Vector2 = player.position + direction * (edge + randf_range(85, 140))
+	var elite := not boss and randf() < Bestiary.elite_chance(elapsed)
+	_add_enemy(level, boss, elite, point)
 
-func _spawn_enemy(level: int, boss: bool) -> void:
-	var enemy := enemy_scene.instantiate()
-	var angle := randf() * TAU
-	var distance := randf_range(620.0, 760.0) if boss else randf_range(430.0, 560.0)
-	enemy.global_position = player.global_position + Vector2.RIGHT.rotated(angle) * distance
-	enemy.died.connect(_on_enemy_died)
+func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
+	var enemy = enemy_scene.instantiate()
+	enemy.position = point
+	enemy.died.connect(_on_enemy_died, CONNECT_DEFERRED)
 	enemies.add_child(enemy)
-	enemy.setup(player, level, boss)
-
+	enemy.setup(player, level, boss, elite, profile.chapel)
+	if blood_moon:
+		enemy.moon_speed = MOON_SPEED
 
 func _fire_at_nearest_enemy() -> void:
 	var nearest: Node2D
 	var nearest_distance := INF
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+	for enemy in enemies.get_children():
+		if enemy.is_queued_for_deletion() or enemy.dead:
 			continue
-		var distance := player.global_position.distance_squared_to(enemy.global_position)
+		var distance: float = player.global_position.distance_squared_to(enemy.global_position)
 		if distance < nearest_distance:
 			nearest = enemy
 			nearest_distance = distance
-
 	if nearest == null:
 		return
+	var direction: Vector2 = player.global_position.direction_to(nearest.global_position)
+	player.play_attack(direction)
+	var style: StringName = player.weapon_projectile_style()
+	for index in range(shot_count):
+		var aim := direction.rotated((index - (shot_count - 1) * 0.5) * 0.22)
+		var projectile = projectile_scene.instantiate()
+		projectiles.add_child(projectile)
+		var reach := 42.0 if style == &"sword" else 22.0
+		projectile.setup(player.global_position + aim * reach, aim, damage, pierce, style, profile.equipped_skin())
+		projectile.returning_to = player
 
-	var projectile := projectile_scene.instantiate()
-	var direction := player.global_position.direction_to(nearest.global_position)
-	projectile.setup(player.global_position + direction * 26.0, direction, damage, pierce)
-	projectiles.add_child(projectile)
-
+func _fire_aura() -> void:
+	var radius := 95.0 + aura_level * 15.0
+	for enemy in enemies.get_children():
+		if not enemy.is_queued_for_deletion() and player.global_position.distance_to(enemy.global_position) < radius:
+			enemy.take_damage(8 + aura_level * 5)
+	var ring := Line2D.new()
+	ring.width = 3.0
+	ring.default_color = Color("a9d1ad")
+	ring.position = player.position
+	for point in range(49):
+		ring.add_point(Vector2.RIGHT.rotated(point * TAU / 48.0) * radius)
+	projectiles.add_child(ring)
+	var tween := ring.create_tween()
+	tween.tween_property(ring, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(ring.queue_free)
 
 func _on_enemy_died(enemy_position: Vector2, xp_value: int) -> void:
 	if game_over:
 		return
-
 	kills += 1
-	kill_label.text = "처치 %d" % kills
-
-	var gem := xp_gem_scene.instantiate()
-	gem.global_position = enemy_position
+	# Merge at the cap so dropped experience is retained.
+	if pickups.get_child_count() >= MAX_PICKUPS:
+		for pickup in pickups.get_children():
+			if not pickup.is_queued_for_deletion():
+				pickup.value += xp_value
+				return
+	var gem = xp_gem_scene.instantiate()
+	gem.position = enemy_position
 	gem.setup(xp_value, player)
 	gem.collected.connect(_on_xp_collected)
 	pickups.add_child(gem)
 
-
 func _on_xp_collected(value: int) -> void:
-	if game_over:
-		return
-
-	player.add_xp(value)
-
-
-func _on_player_health_changed(current: int, maximum: int) -> void:
-	health_label.text = "체력 %d / %d" % [current, maximum]
-
-
-func _on_player_xp_changed(current: int, required: int, level: int) -> void:
-	level_label.text = "레벨 %d" % level
-	xp_bar.max_value = required
-	xp_bar.value = current
-
+	if not game_over:
+		player.add_xp(value)
 
 func _on_player_leveled_up(level: int) -> void:
-	upgrade_panel.show_choices(level)
+	pending_levels.append(level)
+	if state == "playing":
+		_show_next_upgrade()
 
+func _show_next_upgrade() -> void:
+	state = "upgrade"
+	joystick.reset()
+	joystick.enabled = false
+	get_tree().paused = true
+	upgrade_panel.show_choices(pending_levels.pop_front())
 
 func _on_upgrade_selected(upgrade_id: String) -> void:
 	match upgrade_id:
-		"damage":
-			damage += 4
-		"fire_rate":
-			fire_interval = maxf(0.18, fire_interval * 0.84)
-		"pierce":
-			pierce += 1
-		_:
-			player.apply_upgrade(upgrade_id)
+		"damage": damage += 6
+		"fire_rate": fire_interval = maxf(0.18, fire_interval * 0.84)
+		"pierce": pierce += 1
+		"aura": aura_level += 1
+		_: player.apply_upgrade(upgrade_id)
+	if not pending_levels.is_empty():
+		_show_next_upgrade()
+	else:
+		state = "playing"
+		joystick.enabled = true
+		get_tree().paused = false
 
+func pause_game() -> void:
+	if state != "playing":
+		return
+	state = "paused"
+	get_tree().paused = true
+	joystick.reset()
+	joystick.enabled = false
+	hud.show_pause()
+
+func resume_game() -> void:
+	if state != "paused":
+		return
+	hud.close_overlay()
+	state = "playing"
+	joystick.enabled = true
+	get_tree().paused = false
+
+func restart_game() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 func _on_player_died() -> void:
-	if game_over:
+	if not game_over:
+		game_over = true
+		state = "dying"
+		joystick.reset()
+		joystick.enabled = false
+		get_tree().paused = true
+		player.visual.process_mode = Node.PROCESS_MODE_ALWAYS
+		player.play_death()
+		await player.death_animation_finished
+		_finish_run(false)
+
+func _finish_run(won: bool) -> void:
+	if state == "result":
 		return
-
 	game_over = true
-	can_restart = false
-	_stop_gameplay_nodes()
-	player.play_death()
-	await player.death_animation_finished
+	state = "result"
+	joystick.reset()
+	joystick.enabled = false
 	get_tree().paused = true
-	message_label.text = "게임 오버\n생존 시간 %s  처치 %d\nEnter로 재시작" % [_format_time(elapsed), kills]
-	message_label.show()
-	can_restart = true
-
-
-func _stop_gameplay_nodes() -> void:
-	enemies.process_mode = Node.PROCESS_MODE_DISABLED
-	projectiles.process_mode = Node.PROCESS_MODE_DISABLED
-	pickups.process_mode = Node.PROCESS_MODE_DISABLED
-
-	for enemy in enemies.get_children():
-		enemy.process_mode = Node.PROCESS_MODE_DISABLED
-
-	for projectile in projectiles.get_children():
-		projectile.process_mode = Node.PROCESS_MODE_DISABLED
-
-	for pickup in pickups.get_children():
-		pickup.process_mode = Node.PROCESS_MODE_DISABLED
-
+	best_time = maxf(best_time, elapsed)
+	var first_win := won and profile.best < RUN_DURATION
+	var gain := profile.settle(elapsed, kills, won)
+	hud.show_result(won, elapsed, kills, player.level, best_time, gain, first_win)
 
 func _enemy_level() -> int:
 	return 1 + int(elapsed / 30.0)
-
-
-func _format_time(seconds: float) -> String:
-	var total := int(seconds)
-	return "%02d:%02d" % [int(total / 60), total % 60]
