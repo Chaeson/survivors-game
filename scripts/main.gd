@@ -9,6 +9,12 @@ const Settings = preload("res://scripts/game_settings.gd")
 const HURT_BUZZ_MS := 35
 const DEATH_BUZZ_MS := 120
 const BIG_KILL_XP := 10
+const STRONG_HIT := 1.5
+const NUMBER_HEIGHT := 30.0
+const SHAKE_HURT := 0.55
+const SHAKE_BIG_KILL := 0.45
+const SHAKE_BOSS := 0.7
+const SHAKE_MOON := 0.85
 const RUN_DURATION := 300.0
 const BLOOD_MOON_START := RUN_DURATION - 30.0
 const MOON_SPEED := 1.1
@@ -33,6 +39,7 @@ const GENERATED_SHEET_PATH := "res://assets/sprites/player/lpc/player_sheet.png"
 @onready var threats = $World/Threats
 @onready var spells = $World/Spells
 @onready var sound = $Sound
+@onready var fx = $World/Fx
 
 var upgrades := RunUpgrades.new()
 var surge_count := 0
@@ -68,6 +75,7 @@ func _ready() -> void:
 	settings.load_settings(Settings.PATH if save_records else "")
 	sound.attach(settings)
 	hud.sound = sound
+	fx.attach(settings, $World/Player/Camera2D, $CanvasLayer, $CanvasLayer/ForestShade)
 	hud.settings = settings
 	threats.summon_requested.connect(_summon_spirits)
 	player.mobile_input = joystick
@@ -113,6 +121,7 @@ func _process(delta: float) -> void:
 		next_boss_time += BOSS_INTERVAL
 		hud.banner_label.text = "%s 출현" % Bestiary.boss_name(boss_level, profile.chapel)
 		sound.play(&"boss")
+		fx.shake(SHAKE_BOSS)
 		banner_time = 4.0
 	if spawn_timer <= 0.0:
 		_spawn_wave()
@@ -197,6 +206,7 @@ func _update_blood_moon() -> void:
 		blood_moon = true
 		hud.show_blood_moon()
 		sound.play(&"blood_moon")
+		fx.shake(SHAKE_MOON)
 		sound.music(&"finale")
 		banner_time = 4.0
 		for enemy in enemies.get_children():
@@ -265,7 +275,7 @@ func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
 	var enemy = enemy_scene.instantiate()
 	enemy.position = point
 	enemy.died.connect(_on_enemy_died, CONNECT_DEFERRED)
-	enemy.struck.connect(sound.play.bind(&"hit"))
+	enemy.struck.connect(_on_enemy_struck.bind(enemy))
 	enemies.add_child(enemy)
 	enemy.setup(player, level, boss, elite, profile.chapel)
 	if blood_moon:
@@ -316,12 +326,22 @@ func _shoot(aim: Vector2, style: StringName, power: int, through: int):
 func _fire_aura() -> void:
 	spells.pulse(95.0 + aura_level * 15.0, 8 + aura_level * 5, Color("a9d1ad"))
 
+func _on_enemy_struck(amount: int, enemy: Node2D) -> void:
+	if not enemy.dead:
+		sound.play(&"hit")
+	var above: Vector2 = enemy.global_position + Vector2.UP * NUMBER_HEIGHT * enemy.scale.y
+	fx.number(above, amount, amount >= damage * STRONG_HIT)
+
 func _on_enemy_died(enemy_position: Vector2, xp_value: int) -> void:
 	if game_over:
 		return
 	kills += 1
 	spells.on_kill()
-	sound.play(&"slay" if xp_value >= BIG_KILL_XP else &"kill")
+	var big := xp_value >= BIG_KILL_XP
+	sound.play(&"slay" if big else &"kill")
+	fx.burst(enemy_position, big)
+	if big:
+		fx.shake(SHAKE_BIG_KILL)
 	# Merge at the cap so dropped experience is retained.
 	if pickups.get_child_count() >= MAX_PICKUPS:
 		for pickup in pickups.get_children():
@@ -342,6 +362,8 @@ func _on_xp_collected(value: int) -> void:
 func _on_player_hurt() -> void:
 	sound.play(&"hurt")
 	settings.buzz(HURT_BUZZ_MS)
+	fx.flash()
+	fx.shake(SHAKE_HURT)
 
 func _on_player_leveled_up(level: int) -> void:
 	sound.play(&"level_up")
@@ -407,6 +429,8 @@ func _on_player_died() -> void:
 		sound.music(&"")
 		sound.play(&"defeat")
 		settings.buzz(DEATH_BUZZ_MS)
+		fx.flash()
+		fx.stop()
 		player.play_death()
 		await player.death_animation_finished
 		_finish_run(false)

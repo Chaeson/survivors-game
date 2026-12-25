@@ -9,6 +9,7 @@ var path := ""
 var music := 0.7
 var sfx := 0.9
 var haptics := true
+var shake := true
 
 
 func load_settings(file: String = PATH) -> void:
@@ -21,9 +22,12 @@ func load_settings(file: String = PATH) -> void:
 		return
 	music = _level(config.get_value("audio", "music", music), music)
 	sfx = _level(config.get_value("audio", "sfx", sfx), sfx)
-	var stored = config.get_value("feel", "haptics", haptics)
-	if stored is bool:
-		haptics = stored
+	haptics = _flag(config.get_value("feel", "haptics", haptics), haptics)
+	shake = _flag(config.get_value("feel", "shake", shake), shake)
+
+
+static func _flag(value, fallback: bool) -> bool:
+	return value if value is bool else fallback
 
 
 static func _level(value, fallback: float) -> float:
@@ -47,6 +51,11 @@ func set_haptics(enabled: bool) -> void:
 	_store()
 
 
+func set_shake(enabled: bool) -> void:
+	shake = enabled
+	_store()
+
+
 func _store() -> void:
 	changed.emit()
 	if path.is_empty():
@@ -55,6 +64,7 @@ func _store() -> void:
 	config.set_value("audio", "music", music)
 	config.set_value("audio", "sfx", sfx)
 	config.set_value("feel", "haptics", haptics)
+	config.set_value("feel", "shake", shake)
 	var result := config.save(path)
 	if result != OK:
 		push_warning("Settings not saved (%d): %s" % [result, path])

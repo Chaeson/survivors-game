@@ -184,7 +184,7 @@ func show_settings(back: Callable, info := Callable()) -> void:
 
 func _render_settings() -> void:
 	_new_overlay()
-	_heading("SETTINGS", "설정", "소리와 진동을 조절합니다.")
+	_heading("SETTINGS", "설정", "소리와 진동, 화면 효과를 조절합니다.")
 	_volume_row("배경음악", "Music", settings.music, settings.set_music)
 	_volume_row("효과음", "Sfx", settings.sfx, settings.set_sfx)
 	var buzz := UI.button("진동     /     " + ("켜짐" if settings.haptics else "꺼짐"), func():
@@ -193,8 +193,11 @@ func _render_settings() -> void:
 		_render_settings(), 70)
 	buzz.name = "Haptics"
 	overlay_box.add_child(buzz)
-	if not OS.has_feature("mobile"):
-		overlay_box.add_child(UI.label("진동은 휴대전화에서만 작동합니다.", 16, UI.MUTED))
+	var shaking := UI.button("화면 흔들림     /     " + ("켜짐" if settings.shake else "꺼짐"), func():
+		settings.set_shake(not settings.shake)
+		_render_settings(), 70)
+	shaking.name = "Shake"
+	overlay_box.add_child(shaking)
 	if settings_info.is_valid():
 		var policy := UI.button("개인정보 처리방침", settings_info, 62)
 		policy.name = "Privacy"

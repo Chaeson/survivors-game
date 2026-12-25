@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/forest_threats.gd" id="8_threats"]
 [ext_resource type="Script" path="res://scripts/moon_spells.gd" id="9_spells"]
 [ext_resource type="Script" path="res://scripts/sound.gd" id="10_sound"]
+[ext_resource type="Script" path="res://scripts/battle_fx.gd" id="11_fx"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shade"]
 resource_local_to_scene = true
@@ -66,6 +67,9 @@ script = ExtResource("9_spells")
 
 [node name="Threats" type="Node2D" parent="World"]
 script = ExtResource("8_threats")
+
+[node name="Fx" type="Node2D" parent="World"]
+script = ExtResource("11_fx")
 
 [node name="Player" parent="World" instance=ExtResource("2_player")]
 unique_name_in_owner = true
