@@ -140,14 +140,15 @@ func weapon_projectile_style() -> StringName:
 			return &"magic"
 
 
-func configure_loadout(selected_weapon_type: int, selected_sheet_path := "", skin := 0) -> void:
+## `sheet` is the survivor artwork; it defaults to the one named after the weapon.
+func configure_loadout(selected_weapon_type: int, selected_sheet_path := "", skin := 0, sheet := -1) -> void:
 	weapon_type = selected_weapon_type
 	var colors := [Color("e7c692"), Color("96c9de"), Color("bea5e0")]
 	visual.modulate = colors[clampi(selected_weapon_type, 0, 2)]
 	if selected_sheet_path != "":
 		lpc_sheet_path = selected_sheet_path
 	if visual.has_method("configure_survivor"):
-		visual.configure_survivor(selected_weapon_type, lpc_sheet_path, skin)
+		visual.configure_survivor(selected_weapon_type if sheet < 0 else sheet, lpc_sheet_path, skin)
 		visual.modulate = Color.WHITE
 	elif visual.has_method("configure"):
 		visual.configure(lpc_sheet_path)

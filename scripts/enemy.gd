@@ -82,7 +82,7 @@ func setup(player: Node2D, level: int, boss := false, elite := false, stage := 0
 	sprite.play(&"walk")
 	sprite.frame = get_instance_id() % 4
 	sprite.flip_h = target.global_position.x < global_position.x
-	shadow.position.y = Bestiary.FOOT_HEIGHTS[form]
+	shadow.position.y = Bestiary.foot_height(form)
 	if is_boss or is_elite:
 		queue_redraw()
 

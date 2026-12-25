@@ -1,5 +1,6 @@
 extends SceneTree
 ## Runs against a disposable profile. No network, real ad request or store purchase.
+const Roster = preload("res://scripts/roster.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
 const Stage = preload("res://scenes/main.tscn")
 var passed := 0
@@ -137,7 +138,7 @@ func _run() -> void:
 	press("Confirm")
 	await capture("outfits")
 	var portraits_fit := true
-	for index in 4:
+	for index in Roster.SURVIVORS.size():
 		var choice := hud.overlay.find_child("PreviewHero%d" % index, true, false) as Button
 		var portrait := choice.get_child(0) as TextureRect
 		portraits_fit = portraits_fit and choice.get_global_rect().encloses(portrait.get_global_rect())

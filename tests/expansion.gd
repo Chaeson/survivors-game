@@ -9,7 +9,8 @@ const Traits = preload("res://scripts/hero_traits.gd")
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
 const STAGE = preload("res://scenes/main.tscn")
-const BOSS_FORMS := [10, 11, 14, 15]
+const Wardrobe = preload("res://scripts/wardrobe.gd")
+const BOSS_FORMS := Bestiary.BOSS_FORMS
 var passed := 0
 var failed := 0
 var game
@@ -57,13 +58,14 @@ func _data() -> void:
 	for field in Stages.STAGES:
 		sound = sound and field.waves.size() == 10 and field.bosses.size() == 2
 		for form in field.waves:
-			sound = sound and form >= 0 and form < 16 and not form in BOSS_FORMS
+			sound = sound and form >= 0 and form < Bestiary.NAMES.size() and not form in BOSS_FORMS
 		for form in field.bosses:
 			sound = sound and form in BOSS_FORMS
 		sound = sound and (field.key.is_empty() or (blank.owned.has(field.key) and Profile.UNLOCKS.has(field.key)))
 	check(sound and Stages.STAGES.size() == 4, "Four stages list ten waves, two bosses and a purchasable key")
-	check(Bestiary.form_for(1, false, Stages.FROST) == 2 and Bestiary.wave_name(1, Stages.CHAPEL) == "석상 가고일", "Each stage orders its monsters")
-	check(Bestiary.boss_name(4, Stages.EMBER) == "종탑의 파수꾼" and Bestiary.boss_name(10, Stages.EMBER) == "월식의 군주", "The red ruins mix chapel and forest bosses")
+	check(Bestiary.wave_name(1, Stages.FROST) == "서리뿔 토끼" and Bestiary.wave_name(1, Stages.EMBER) == "불씨 임프" and Bestiary.wave_name(1, Stages.CHAPEL) == "석상 가고일", "Each stage orders its monsters")
+	check(Bestiary.boss_name(4, Stages.EMBER) == "종탑의 파수꾼" and Bestiary.boss_name(10, Stages.EMBER) == "잿불 군주" and Bestiary.boss_name(10, Stages.FROST) == "겨울 사슴왕", "The newer stages end with their own boss")
+	check(Bestiary.DRAW_SIZES.size() == Bestiary.NAMES.size() and Bestiary.WALK_SPEEDS.size() == Bestiary.NAMES.size() and Bestiary.SHEETS.size() * 4 == Bestiary.NAMES.size(), "Every monster has a name, a size, a pace and a sheet row")
 	check(Bestiary.wave_name(3, Stages.FOREST) == "안개 망령" and Bestiary.boss_name(3) == "가시숲의 군주" and Bestiary.boss_name(10, Stages.CHAPEL) == "타락한 대천사", "Forest and chapel are unchanged")
 	var rising := true
 	for i in range(1, Phases.PHASES.size()):
@@ -73,7 +75,7 @@ func _data() -> void:
 	var cast := true
 	for i in Roster.SURVIVORS.size():
 		var survivor: Dictionary = Roster.SURVIVORS[i]
-		cast = cast and survivor.sheet >= 0 and survivor.sheet <= 3 and not Traits.body(i).is_empty()
+		cast = cast and survivor.sheet >= 0 and survivor.sheet < Wardrobe.HEROES.size() and survivor.weapon >= 0 and survivor.weapon <= 3 and not Traits.body(i).is_empty()
 		cast = cast and (survivor.key.is_empty() or (blank.owned.has(survivor.key) and Profile.UNLOCKS.has(survivor.key)))
 	var sheets := {}
 	for survivor in Roster.SURVIVORS:
@@ -127,16 +129,16 @@ func _stages_live() -> void:
 
 	await begin(1, func(profile): profile.owned.frost = true; profile.stage = Stages.FROST)
 	var ground: Sprite2D = game.get_node("World/ForestFloor/Ground")
-	check(game.stage.title == "서리 내린 숲" and ground.modulate == Stages.STAGES[Stages.FROST].tint, "The frost forest tints the ground")
+	check(game.stage.title == "서리 내린 숲" and ground.texture.resource_path.ends_with("frost_floor.png") and game.get_node("World/ForestFloor").props.resource_path.ends_with("frost_props.png"), "The frost forest has its own ground and scenery")
 	var cold = foe(3)
-	check(cold.form == 4 and cold.max_health == ceili(38 * 1.35) and is_equal_approx(cold.speed, base_speed * 0.94), "Its monsters are tougher and slower")
+	check(cold.form == 1 and cold.max_health == ceili(38 * 1.35) and is_equal_approx(cold.speed, base_speed * 0.94), "Its monsters are tougher and slower")
 	game.hud.update_run(0.0, 0, 1)
-	check("안개 망령" in game.hud.wave_label.text and game.sound.track == &"forest", "The HUD names the stage's first wave")
+	check("서리뿔 토끼" in game.hud.wave_label.text and game.sound.track == &"forest", "The HUD names the stage's first wave")
 	await _snap("stage-frost")
 
 	await begin(1, func(profile): profile.owned.ember = true; profile.stage = Stages.EMBER; profile.tiers_open = 2; profile.tier = 2)
 	var hot = foe(3)
-	check(hot.form == 13 and hot.max_health == ceili(38 * 1.2 * 1.7) and hot.contact_damage == ceili(7 * 1.3), "Difficulty multiplies health and damage on top of the stage")
+	check(hot.form == 21 and hot.max_health == ceili(38 * 1.2 * 1.7) and hot.contact_damage == ceili(7 * 1.3), "Difficulty multiplies health and damage on top of the stage")
 	check(is_equal_approx(hot.speed, base_speed * 1.1 * 1.1) and game.stage.elite == 2.0 and game.sound.track == &"chapel", "The red ruins are fast and full of elites")
 	var boss = foe(4, true)
 	check(boss.form == 14 and boss.is_boss, "Its first boss comes from the chapel")
@@ -150,21 +152,28 @@ func _stages_live() -> void:
 func _roster_live() -> void:
 	await begin(3)
 	check(game.state == "menu" and is_instance_valid(game.hud.overlay), "A locked survivor opens the shop instead of a run")
-	var expected := [[30, 0.50, 1, 140], [14, 0.55, 1, 100], [9, 0.85, 3, 100], [17, 0.96, 1, 100]]
+	var expected := [[30, 0.50, 1, 140], [14, 0.55, 1, 100], [9, 0.85, 3, 100], [17, 0.96, 1, 100], [46, 0.85, 1, 120], [10, 0.80, 2, 100]]
+	var weapons := [0, 1, 2, 3, 0, 3]
 	var same := true
-	for index in 4:
-		await begin(index, func(profile): profile.owned.warden = true)
+	for index in expected.size():
+		await begin(index, func(profile): profile.owned.warden = true; profile.owned.pilgrim = true; profile.owned.dancer = true)
 		var stats: Array = expected[index]
 		same = same and game.state == "playing" and game.hero == index and game.damage == stats[0]
 		same = same and game.fire_interval == stats[1] and game.shot_count == stats[2] and game.player.max_health == stats[3]
-		same = same and game.player.weapon_type == index and game.player.visual.modulate == Color.WHITE
-	check(same, "The four survivors start with the same numbers as before the roster table")
+		same = same and game.player.weapon_type == weapons[index] and game.player.visual.modulate == Color.WHITE
+		same = same and game.player.visual.sheet_path.ends_with(Wardrobe.HEROES[index] + ".png")
+	check(same, "Each survivor starts with its own numbers, attack and sheet")
+	await begin(Traits.PILGRIM, func(profile): profile.owned.pilgrim = true)
+	check(is_equal_approx(Traits.zeal(100, 100), 1.0) and is_equal_approx(Traits.zeal(50, 100), 1.3) and is_equal_approx(Traits.zeal(0, 100), 1.6) and is_equal_approx(Traits.zeal(5, 0), 1.0), "The pilgrim hits harder the more health is lost")
+	var walk: float = game.player.move_speed
+	await begin(Traits.DANCER, func(profile): profile.owned.dancer = true)
+	check(is_equal_approx(game.player.move_speed, walk * Traits.SWIFT), "The dancer moves faster")
 
 
 func _lobby() -> void:
 	await begin(-1)
 	var hud = game.hud
-	check(hud.overlay.find_child("Character3", true, false) != null and hud.overlay.find_child("Character4", true, false) == null and hud.overlay.find_child("Tier", true, false).text.begins_with("초승달"), "The lobby lists the survivors and the difficulty")
+	check(hud.overlay.find_child("Character5", true, false) != null and hud.overlay.find_child("Character6", true, false) == null and hud.overlay.find_child("Tier", true, false).text.begins_with("초승달"), "The lobby lists the survivors and the difficulty")
 	hud.overlay.find_child("Tier", true, false).pressed.emit()
 	check(game.profile.tier == 0 and "반달" in hud.lodge.note, "A locked difficulty explains how to open it")
 	game.profile.tiers_open = 2

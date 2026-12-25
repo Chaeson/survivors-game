@@ -5,10 +5,16 @@ const GROUND := preload("res://assets/backgrounds/moonlit_forest.png")
 const GROVE := preload("res://assets/backgrounds/grove.png")
 const CATHEDRAL := preload("res://assets/backgrounds/cathedral.png")
 const RELICS := preload("res://assets/backgrounds/relics.png")
+const FROST_FLOOR := preload("res://assets/backgrounds/frost_floor.png")
+const FROST_PROPS := preload("res://assets/backgrounds/frost_props.png")
+const EMBER_FLOOR := preload("res://assets/backgrounds/ember_floor.png")
+const EMBER_PROPS := preload("res://assets/backgrounds/ember_props.png")
 var props: Texture2D = GROVE
 var stage_tint := Color.WHITE
-const GROUNDS := {"forest": [GROUND, 1152.0], "cathedral": [CATHEDRAL, 1000.0]}
-const PROPS := {"grove": GROVE, "relics": RELICS}
+## Floor texture and the world width one repeat of it covers.
+const GROUNDS := {"forest": [GROUND, 1152.0], "cathedral": [CATHEDRAL, 1000.0],
+	"frost": [FROST_FLOOR, 1152.0], "ember": [EMBER_FLOOR, 1000.0]}
+const PROPS := {"grove": GROVE, "relics": RELICS, "frost": FROST_PROPS, "ember": EMBER_PROPS}
 const CELL := 270.0
 const PROP_SIZE := [208, 190, 87, 94, 152, 98, 119, 88, 173]
 const ORIGIN_PROPS := {
@@ -85,7 +91,7 @@ func _draw() -> void:
 			var rect := Rect2(point - Vector2.ONE * length * 0.5, Vector2.ONE * length)
 			var piece := props.get_size() / 3.0
 			var source := Rect2(Vector2(index % 3, floori(index / 3.0)) * piece, piece)
-			var tint := Color("9fb9c6") if index != 5 else Color("dce1db")
+			var tint := Color("ccd9de") if index != 5 else Color("f1f2ec")
 			draw_texture_rect_region(props, rect, source, tint * stage_tint)
 			if index == 5:
 				draw_texture_rect(_lantern_light, rect.grow(-length * 0.12), false)

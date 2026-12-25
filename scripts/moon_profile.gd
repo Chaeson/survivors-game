@@ -11,7 +11,7 @@ const UPGRADES := {
 	"stride": ["바람의 발걸음", "이동 속도 +6", 20],
 	"pull": ["별의 인력", "수집 범위 +12", 15],
 }
-const UNLOCKS := {"warden": 85, "ice": 60, "orbit": 75, "chapel": 110, "frost": 140, "ember": 170}
+const UNLOCKS := {"warden": 85, "pilgrim": 120, "dancer": 150, "ice": 60, "orbit": 75, "chapel": 110, "frost": 140, "ember": 170}
 const MAX_RANK := 5
 const SKINS := ["기본 의상", "서리꽃", "새벽의 망토", "붉은 달"]
 var path := ""
@@ -22,7 +22,7 @@ var long_best := 0.0
 ## The long night is selected.
 var long := false
 var ranks := {"power": 0, "heart": 0, "stride": 0, "pull": 0}
-var owned := {"warden": false, "ice": false, "orbit": false, "chapel": false, "frost": false, "ember": false}
+var owned := {"warden": false, "pilgrim": false, "dancer": false, "ice": false, "orbit": false, "chapel": false, "frost": false, "ember": false}
 var skin := 0
 ## Selected battlefield, an index into Stages.STAGES.
 var stage := 0

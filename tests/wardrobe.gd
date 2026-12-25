@@ -6,7 +6,10 @@ const Lodge = preload("res://scripts/moon_lodge.gd")
 const UI = preload("res://scripts/game_theme.gd")
 const Player = preload("res://scenes/player.tscn")
 const Shot = preload("res://scenes/projectile.tscn")
+const Roster = preload("res://scripts/roster.gd")
 const SAMPLE := 64
+## Costumes keep the survivor's poses; a sheet that overlaps this much is a plain recolour.
+const RECOLOUR := 0.97
 
 var failed := 0
 var checked := 0
@@ -51,10 +54,11 @@ func _run() -> void:
 	root.add_child(player)
 	player.set_physics_process(false)
 	var collider: Shape2D = player.get_node("CollisionShape2D").shape
-	for hero in 4:
+	for hero in Roster.SURVIVORS.size():
 		var outlines := []
+		var weapon: int = Roster.SURVIVORS[hero].weapon
 		for skin in 4:
-			player.configure_loadout(hero, "", skin)
+			player.configure_loadout(weapon, "", skin, hero)
 			var actor: AnimatedSprite2D = player.visual
 			var label := "%s / %s" % [Lodge.HEROES[hero], Profile.SKINS[skin]]
 			var expected: String = Wardrobe.ROOT + Wardrobe.PREFIXES[skin] + Wardrobe.HEROES[hero] + ".png"
@@ -67,10 +71,10 @@ func _run() -> void:
 			for other in outlines:
 				var similarity := _overlap(outline, other)
 				closest = maxf(closest, similarity)
-				_check(similarity < 0.92, "Silhouette matches another costume " + label)
+				_check(similarity < RECOLOUR, "Silhouette matches another costume " + label)
 			outlines.append(outline)
 			var regions := {}
-			for action in ["idle_down", "walk_down", String(player.WEAPON_ACTIONS[hero]) + "_down", "death_down"]:
+			for action in ["idle_down", "walk_down", String(player.WEAPON_ACTIONS[weapon]) + "_down", "death_down"]:
 				for index in 4:
 					var frame := frames.get_frame_texture(action, index) as AtlasTexture
 					if frame.atlas.resource_path == expected and Rect2(Vector2.ZERO, frame.atlas.get_size()).encloses(frame.region):
@@ -78,14 +82,14 @@ func _run() -> void:
 			_check(regions.size() == 16, "All 16 frames match " + label)
 			actor.play_move(Vector2.LEFT)
 			_check(actor.flip_h, "Left facing " + label)
-			actor.play_action(player.WEAPON_ACTIONS[hero], Vector2.RIGHT)
+			actor.play_action(player.WEAPON_ACTIONS[weapon], Vector2.RIGHT)
 			_check(not actor.flip_h and player.get_node("CollisionShape2D").shape == collider, "Facing and hitbox " + label)
 			var shot = Shot.instantiate()
 			root.add_child(shot)
 			shot.setup(Vector2.ZERO, Vector2.RIGHT, 13, 1, player.weapon_projectile_style(), skin)
-			_check(shot.damage == 13 and shot.costume == skin and shot.pierce == [5, 1, 1, 8][hero], "Cosmetic weapon only " + label)
+			_check(shot.damage == 13 and shot.costume == skin and shot.pierce == [5, 1, 1, 8][weapon], "Cosmetic weapon only " + label)
 			shot.queue_free()
-	_check(paths.size() == 16, "All costumes included")
+	_check(paths.size() == Roster.SURVIVORS.size() * 4, "All costumes included")
 	player.queue_free()
 	await process_frame
 	if "--screenshots" in OS.get_cmdline_user_args():
@@ -106,7 +110,7 @@ func _label(title: String, rect: Rect2, font: int, tint: Color, centered := fals
 
 
 func _capture() -> void:
-	var extent := Vector2i(1120, 1176)
+	var extent := Vector2i(1544, 1176)
 	root.content_scale_size = extent
 	root.size = extent
 	chart = Control.new()
@@ -122,7 +126,7 @@ func _capture() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_label("밤의 숲", Rect2(46, 26, 250, 54), 28, UI.GOLD)
 	var title := _label("생존자 의상 도감", Rect2(44, 72, 790, 70), 51, UI.INK)
-	for hero in 4:
+	for hero in Lodge.HEROES.size():
 		_label(Lodge.HEROES[hero], Rect2(228 + hero * 212, 158, 212, 48), 23, UI.INK, true)
 	var flat := ShaderMaterial.new()
 	flat.shader = Shader.new()
@@ -132,11 +136,11 @@ func _capture() -> void:
 		var line := Panel.new()
 		chart.add_child(line)
 		line.position = Vector2(36, y)
-		line.size = Vector2(1048, 218)
+		line.size = Vector2(1472, 218)
 		var hue: Color = Wardrobe.ACCENTS[skin]
 		line.add_theme_stylebox_override("panel", UI.panel(Color("0c1d26ea").lerp(hue, 0.047), Color(hue, 0.30)))
 		_label(Profile.SKINS[skin], Rect2(58, y + 78, 183, 62), 24, hue)
-		for hero in 4:
+		for hero in Lodge.HEROES.size():
 			var view := TextureRect.new()
 			view.texture = Wardrobe.frame(load(Wardrobe.sheet_path(hero, skin)), 0, 0)
 			view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

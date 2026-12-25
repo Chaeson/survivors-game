@@ -2,11 +2,14 @@ extends "res://scripts/lpc_animated_sprite.gd"
 ## Generated 4x4 action atlases, with the existing LPC format kept as a fallback.
 
 const Wardrobe = preload("res://scripts/wardrobe.gd")
+## On-screen height of one sheet cell, and where the feet sit below the node.
+const CELL_HEIGHT := 136.0
+const FEET_Y := 48.0
 var uses_action_atlas := false
 
 
-func configure_survivor(weapon: int, custom_lpc_path: String, skin := 0) -> void:
-	var path := Wardrobe.sheet_path(weapon, skin)
+func configure_survivor(sheet: int, custom_lpc_path: String, skin := 0) -> void:
+	var path := Wardrobe.sheet_path(sheet, skin)
 	configure(path if ResourceLoader.exists(path) else custom_lpc_path)
 
 
@@ -14,6 +17,7 @@ func _build_sprite_frames() -> void:
 	uses_action_atlas = sheet_path.begins_with(Wardrobe.ROOT) and ResourceLoader.exists(sheet_path)
 	if not uses_action_atlas:
 		scale = Vector2.ONE * 1.3
+		position.y = 0.0
 		super._build_sprite_frames()
 		return
 	var texture: Texture2D = load(sheet_path)
@@ -21,7 +25,9 @@ func _build_sprite_frames() -> void:
 	for row in 4:
 		for column in 4:
 			poses.append(Wardrobe.frame(texture, row, column))
-	scale = Vector2.ONE * (112.0 / poses[0].get_height())
+	var cell := poses[0].get_height()
+	scale = Vector2.ONE * (CELL_HEIGHT / cell)
+	position.y = FEET_Y - (cell * 0.5 - Wardrobe.FOOT_MARGIN) * scale.y
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var frames := SpriteFrames.new()
 	for direction in DIRECTIONS.keys():

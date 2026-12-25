@@ -178,7 +178,7 @@ func _select_character(selected_weapon_type: int) -> void:
 	hero = selected_weapon_type
 	_apply_trait()
 	var costume: int = profile.equipped_skin()
-	player.configure_loadout(survivor.sheet, GENERATED_SHEET_PATH, costume)
+	player.configure_loadout(survivor.weapon, GENERATED_SHEET_PATH, costume, survivor.sheet)
 	player.visual.modulate = survivor.tint
 	if costume > 0:
 		var trail := FootTrail.new()
@@ -313,6 +313,8 @@ func _fire_at_nearest_enemy() -> void:
 		surge_count = (surge_count + 1) % 4
 	var charged := upgrades.rank("surge") > 0 and surge_count == 0
 	var power := damage * (2 if charged else 1)
+	if hero == Traits.PILGRIM:
+		power = roundi(power * Traits.zeal(player.health, player.max_health))
 	for index in range(shot_count):
 		var aim := direction.rotated((index - (shot_count - 1) * 0.5) * 0.22)
 		_basic_shot(aim, style, power, charged)
@@ -435,6 +437,7 @@ func _apply_trait() -> void:
 		Traits.GUARDIAN: player.damage_scale = Traits.GUARD_SCALE
 		Traits.MAGE: spells.haste = Traits.HASTE
 		Traits.STALKER: drops.luck = Traits.LUCK
+		Traits.DANCER: player.move_speed *= Traits.SWIFT
 
 
 func _on_drop_used(kind: StringName) -> void:

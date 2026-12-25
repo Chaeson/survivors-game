@@ -11,15 +11,15 @@ const OutfitPreview = preload("res://scripts/outfit_preview.gd")
 const SHARD = preload("res://assets/sprites/moon_shard.svg")
 const PAGES := ["성장", "상점", "의상", "전장"]
 const TITLES := ["영구 성장", "여행자의 상점", "의상실", "전장 선택"]
-const HEROES := ["검의 수호자", "별빛 사냥꾼", "달의 마도사", "황혼의 추적자"]
+const HEROES := ["검의 수호자", "별빛 사냥꾼", "달의 마도사", "황혼의 추적자", "잿빛 순례자", "그믐 무희"]
 const DETAILS := [
-	["달빛 후드와 장검", "가죽 외투와 수정 지팡이", "초승달 후드와 마법 구슬", "모피 망토와 고리칼"],
-	["얼음 투구와 대검", "깃털 모자와 눈꽃 지팡이", "서리꽃 모자와 얼음 결정", "얼음 견갑과 고리칼"],
-	["날개 투구와 태양검", "월계관과 태양 지팡이", "광륜과 새벽 날개", "매의 날개와 태양 고리칼"],
-	["뿔 투구와 흑철 대검", "깃털 견갑과 낫 지팡이", "악마의 뿔과 박쥐 날개", "가시 견갑과 핏빛 고리칼"],
+	["달빛 후드와 장검", "가죽 외투와 수정 지팡이", "초승달 후드와 마법 구슬", "모피 망토와 고리칼", "잿빛 수도복과 불씨 철퇴", "반가면과 강철 부채"],
+	["빙하 갑주와 얼음 검", "흰 가죽 외투와 서리 지팡이", "눈꽃 로브와 얼음 구슬", "늑대 모피와 얼음 고리칼", "서리 수도복과 얼음 철퇴", "흰 무복과 은빛 부채"],
+	["태양 갑주와 황금 검", "크림색 외투와 호박 지팡이", "새벽 로브와 빛의 구슬", "황금 비늘 갑옷과 태양 고리칼", "아마포 수도복과 황금 철퇴", "상아색 무복과 황금 부채"],
+	["흑철 갑주와 핏빛 검", "검은 가죽 외투와 붉은 지팡이", "월식 로브와 붉은 구슬", "검은 비늘 갑옷과 핏빛 고리칼", "검붉은 수도복과 흑철 철퇴", "검은 무복과 붉은 부채"],
 ]
 const Traits = preload("res://scripts/hero_traits.gd")
-const NAMES := {"warden": "황혼의 추적자", "ice": "서리꽃 의상", "orbit": "쌍월의 칼날", "chapel": "폐허의 성당",
+const NAMES := {"warden": "황혼의 추적자", "pilgrim": "잿빛 순례자", "dancer": "그믐 무희", "ice": "서리꽃 의상", "orbit": "쌍월의 칼날", "chapel": "폐허의 성당",
 	"frost": "서리 내린 숲", "ember": "붉은 폐허"}
 const HERO_ROW := 80
 const STAGE_ART := 30
@@ -146,7 +146,7 @@ func _preview_row(skin: int) -> void:
 	for index in HEROES.size():
 		var choice := _button(row, "PreviewHero%d" % index, "", _focus_hero.bind(index), 86, index == preview_hero)
 		choice.accessibility_name = HEROES[index]
-		var portrait := _portrait(index, skin, 80)
+		var portrait := _portrait(index, skin, 60)
 		choice.add_child(portrait)
 		portrait.set_anchors_preset(Control.PRESET_CENTER)
 		portrait.position = (choice.size - portrait.custom_minimum_size) * 0.5
@@ -378,7 +378,7 @@ func _skins() -> void:
 		var row := _row(box)
 		for index in pair:
 			_button(row, "Skin%d" % index, Profile.SKINS[index], _show_skin.bind(index), 62, index == preview)
-	box.add_child(UI.label("생존자 4명 공용  ·  전투 능력은 그대로 유지됩니다.", 17, UI.MUTED))
+	box.add_child(UI.label("생존자 %d명 공용  ·  전투 능력은 그대로 유지됩니다." % HEROES.size(), 17, UI.MUTED))
 	if profile.can_wear(preview):
 		var wearing: bool = profile.equipped_skin() == preview
 		_button(box, "Wear", "착용 중" if wearing else "착용하기", _toggle.bind("skin"), 68, true).disabled = wearing
@@ -391,7 +391,8 @@ func _skins() -> void:
 
 
 func _stages() -> void:
-	var arts := {"forest": preload("res://assets/backgrounds/moonlit_forest.png"), "cathedral": preload("res://assets/backgrounds/cathedral.png")}
+	var arts := {"forest": preload("res://assets/backgrounds/moonlit_forest.png"), "cathedral": preload("res://assets/backgrounds/cathedral.png"),
+		"frost": preload("res://assets/backgrounds/frost_floor.png"), "ember": preload("res://assets/backgrounds/ember_floor.png")}
 	for i in Stages.STAGES.size():
 		var field: Dictionary = Stages.STAGES[i]
 		var selected: bool = profile.stage == i

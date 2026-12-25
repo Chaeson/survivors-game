@@ -7,7 +7,7 @@ Godot 4.7 기반의 세로 화면 생존 액션 게임입니다. 기존 `vampire
 - 처음에는 검의 수호자, 별빛 사냥꾼, 달의 마도사를 선택할 수 있습니다. 상점에서 황혼의 추적자를 해금하면 돌아오는 원형 칼날을 쓸 수 있습니다.
 - 화면 아래쪽을 누른 채 드래그하면 이동하며, 가까운 적을 자동 공격합니다.
 - 적이 떨어뜨린 푸른 경험치를 모으면 3개 선택지 중 하나로 성장합니다. 생존자의 기본 공격 외에 무기를 3개까지 더 들 수 있고, 무기는 5레벨까지 오른 뒤 짝이 되는 능력을 갖추면 진화합니다. [무기와 진화 표](docs/progression.md#전투-중-무기와-진화)
-- 보스는 보물 상자를, 정예는 물약·자석·폭탄 중 하나를 떨어뜨립니다. 생존자 4명은 각자 고유 특성을 가집니다. [아이템과 특성 표](docs/progression.md#바닥-아이템과-보물-상자)
+- 보스는 보물 상자를, 정예는 물약·자석·폭탄 중 하나를 떨어뜨립니다. 생존자 6명은 각자 고유 특성을 가집니다. [아이템과 특성 표](docs/progression.md#바닥-아이템과-보물-상자)
 - 전장 4곳과 난이도 4단계(초승달·반달·보름달·월식)가 있습니다. 새벽까지 생존하면 다음 난이도가 열립니다. [전장·난이도 표](docs/progression.md#전장)
 - 30초마다 적 레벨이 오릅니다. 숲의 10개 웨이브는 각기 다른 몬스터의 외형과 이동 모션을 사용합니다.
 - 45초부터 1분마다 보스가 출현합니다. 초반에는 가시숲의 군주, 후반에는 월식의 군주가 등장하며 5분을 버티면 승리합니다.
@@ -169,7 +169,7 @@ godot --headless --path . --fixed-fps 60 --script tests/long_night.gd
 - `scripts/sound.gd`가 배경음악과 효과음을, `scripts/game_settings.gd`가 음량, 진동과 화면 흔들림 설정을 담당합니다. `scripts/battle_fx.gd`는 데미지 숫자, 처치 파티클, 화면 흔들림과 피격 플래시를 그립니다. `scripts/run_upgrades.gd`는 전투 중 카드와 무기 슬롯 규칙을, `scripts/weapon_book.gd`는 무기별 레벨 수치와 진화 조건을, `scripts/moon_spells.gd`와 `scripts/weapons/`는 무기의 발동과 효과를 담당합니다.
 - `scripts/lpc_animated_sprite.gd`: 기존 LPC 스프라이트 호환 경로.
 - `assets/fonts/`: Noto Sans KR 및 SIL Open Font License.
-- `assets/sprites/player/survivors/`에는 생존자 4종의 투명 4×4 시트가 있습니다. [기본 생존자 3종](docs/character-art.md)과 [황혼의 추적자](docs/chapel-art.md)의 제작 기록을 확인할 수 있습니다.
+- `assets/sprites/player/survivors/`에는 생존자 6종과 의상 18벌의 투명 4×4 시트가 있습니다. 그림 전체의 제작 방법은 [아트 리메이크](docs/art-remake.md)에 있습니다.
 - 기존 LPC 파일과 사용자 작업은 유지했습니다. 모바일 작업 전 주요 파일의 로컬 사본은 `.build-tools/before-mobile/`에 있습니다.
 
 현재 버전은 플레이 가능한 프로토타입입니다. 전투 도중 저장 및 이어하기, Android 스토어 배포는 이후 개발 범위입니다. 배경음악 4곡과 효과음 33개는 모두 CC0 음원이며 [오디오 출처](credits/AUDIO_CREDITS.md)에 기록했습니다.
