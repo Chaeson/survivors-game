@@ -8,6 +8,7 @@ var peak_pickups := 0
 var seen_forms := {}
 var boss_spawns := 0
 var chapel := false
+var long := false
 
 
 func _initialize() -> void:
@@ -20,6 +21,8 @@ func _start() -> void:
 	root.add_child(game)
 	game.enemies.child_entered_tree.connect(_remember_enemy, CONNECT_DEFERRED)
 	chapel = "--chapel" in OS.get_cmdline_user_args()
+	long = "--long" in OS.get_cmdline_user_args()
+	game.profile.long = long
 	if chapel:
 		game.profile.owned.chapel = true
 		game.profile.chapel = true
@@ -33,6 +36,33 @@ func _start() -> void:
 	process_frame.connect(_tick)
 
 
+## Default: always the first card. With `--focus`: play like someone chasing an evolution,
+## which measures whether a night is long enough to reach one.
+func _pick_card() -> void:
+	var cards: Array[String] = game.upgrades.choices
+	var best := 0
+	if "--focus" in OS.get_cmdline_user_args():
+		var top := -1
+		for i in cards.size():
+			var value := _card_value(cards[i])
+			if value > top:
+				top = value
+				best = i
+	game._on_upgrade_selected(cards[best])
+
+
+func _card_value(id: String) -> int:
+	var draft = game.upgrades
+	if draft.CARDS[id].kind == draft.EVOLVE:
+		return 100
+	if draft.Book.is_weapon(id):
+		return 50 + draft.rank(id) * 5
+	for weapon in draft.Book.WEAPONS:
+		if draft.Book.WEAPONS[weapon].needs == id and draft.rank(weapon) > 0 and draft.rank(id) == 0:
+			return 40
+	return 0
+
+
 func _remember_enemy(enemy: Node) -> void:
 	# The game assigns the form just after adding the enemy to the scene.
 	seen_forms[enemy.form] = true
@@ -43,20 +73,24 @@ func _remember_enemy(enemy: Node) -> void:
 func _tick() -> void:
 	frames += 1
 	if game.state == "upgrade":
-		game.upgrade_panel.button_box.get_child(0).pressed.emit()
+		_pick_card()
 	if game.state == "playing":
 		game.player.invulnerable_time = 10.0
-		game.joystick.direction = Vector2.RIGHT.rotated(game.elapsed * 0.14)
+		# Default: run in a wide circle, which outruns most enemies (a floor for kills).
+		# `--hold`: stand and fight with enemies converging (a ceiling for kills).
+		var holding := "--hold" in OS.get_cmdline_user_args()
+		game.joystick.direction = Vector2.ZERO if holding else Vector2.RIGHT.rotated(game.elapsed * 0.14)
 	peak_enemies = maxi(peak_enemies, game.enemies.get_child_count())
 	peak_pickups = maxi(peak_pickups, game.pickups.get_child_count())
 	if frames % 3600 == 0:
 		print("SOAK %.1fs, %d kills, level %d" % [game.elapsed, game.kills, game.player.level])
 	if game.game_over:
 		print("SOAK COMPLETE: %.1fs, %d kills, level %d, peak enemies %d, peak pickups %d" % [game.elapsed, game.kills, game.player.level, peak_enemies, peak_pickups])
+		print("SOAK BUILD: ", game.upgrades.summary())
 		print("SOAK MONSTERS: %d distinct forms, %d boss spawns" % [seen_forms.size(), boss_spawns])
 		var within_limits: bool = peak_enemies <= game.MAX_ENEMIES and peak_pickups <= game.MAX_PICKUPS
-		var all_monsters := seen_forms.size() == (9 if chapel else 12) and boss_spawns == 5
-		quit(0 if game.elapsed == 300.0 and within_limits and all_monsters else 1)
-	elif frames > 20000:
+		var all_monsters := seen_forms.size() == (9 if chapel else 12) and boss_spawns == (8 if long else 5)
+		quit(0 if game.elapsed == (720.0 if long else 300.0) and within_limits and all_monsters else 1)
+	elif frames > (46000 if long else 20000):
 		push_error("Soak run did not finish")
 		quit(1)

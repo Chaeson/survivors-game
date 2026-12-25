@@ -253,7 +253,7 @@ func show_result(won: bool, seconds: float, kills: int, level: int, record: floa
 	_heading("DAWN BREAKS" if won else "THE FOREST REMEMBERS", "새벽을 맞이했습니다" if won else "밤에 남긴 발자취", "다음 여정에서는 더 멀리 나아갈 수 있습니다." if not won else "어둠을 이겨냈습니다. 또 다른 생존자로 도전해 보세요.")
 	overlay_box.add_child(UI.label("%02d:%02d" % [int(seconds) / 60, int(seconds) % 60], 64, UI.GOLD))
 	overlay_box.add_child(UI.label("%d 처치    /    레벨 %d" % [kills, level], 24))
-	overlay_box.add_child(UI.label("최고 생존  %02d:%02d" % [int(record) / 60, int(record) % 60], 18, UI.MUTED))
+	overlay_box.add_child(UI.label("%s   ·   최고 생존  %02d:%02d" % [profile.mode().title, int(record) / 60, int(record) % 60], 18, UI.MUTED))
 	if profile.error.is_empty():
 		overlay_box.add_child(UI.label("달 조각   +%d개" % gain, 30, Color("9ce4d1")))
 		overlay_box.add_child(UI.label("보유 달 조각   %d개" % profile.shards, 18))

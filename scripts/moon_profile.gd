@@ -1,5 +1,6 @@
 extends RefCounted
 ## All progress is local and earned by playing. Nothing here is sold.
+const Modes = preload("res://scripts/run_modes.gd")
 const PATH := "user://moon_profile.cfg"
 const LEGACY := "user://survival_record.cfg"
 const UPGRADES := {
@@ -14,6 +15,10 @@ const SKINS := ["기본 의상", "서리꽃", "새벽의 망토", "붉은 달"]
 var path := ""
 var shards := 0
 var best := 0.0
+## Best time on the long night; `best` stays the short night's record.
+var long_best := 0.0
+## The long night is selected.
+var long := false
 var ranks := {"power": 0, "heart": 0, "stride": 0, "pull": 0}
 var owned := {"warden": false, "ice": false, "orbit": false, "chapel": false}
 var skin := 0
@@ -45,7 +50,9 @@ func load_profile(file: String = PATH) -> void:
 
 func _apply(data: Dictionary) -> void:
 	shards = maxi(0, int(data.get("shards", 0)))
-	best = clampf(float(data.get("best", 0)), 0.0, 300.0)
+	best = clampf(float(data.get("best", 0)), 0.0, Modes.MODES[Modes.SHORT].duration)
+	long_best = clampf(float(data.get("long_best", 0)), 0.0, Modes.MODES[Modes.LONG].duration)
+	long = data.get("long", false) == true
 	for key in ranks:
 		ranks[key] = clampi(int(data.ranks.get(key, 0)), 0, MAX_RANK)
 	for key in owned:
@@ -58,7 +65,7 @@ func _apply(data: Dictionary) -> void:
 
 
 func _snapshot() -> Dictionary:
-	return {"shards": shards, "best": best, "ranks": ranks.duplicate(), "owned": owned.duplicate(),
+	return {"shards": shards, "best": best, "long_best": long_best, "long": long, "ranks": ranks.duplicate(), "owned": owned.duplicate(),
 		"skin": skin, "chapel": chapel, "orbit": orbit, "chapel_won": chapel_won, "serial": serial}
 
 
@@ -107,7 +114,21 @@ func purchase(key: String) -> bool:
 
 
 func can_wear(index: int) -> bool:
-	return index == 0 or (index == 1 and owned.ice) or (index == 2 and best >= 300.0) or (index == 3 and chapel_won)
+	return index == 0 or (index == 1 and owned.ice) or (index == 2 and dawn_seen()) or (index == 3 and chapel_won)
+
+
+## True once any night has been survived to dawn.
+func dawn_seen() -> bool:
+	return best >= Modes.MODES[Modes.SHORT].duration or long_best >= Modes.MODES[Modes.LONG].duration
+
+
+func mode() -> Dictionary:
+	return Modes.of(long)
+
+
+## Best survival time on the selected night length.
+func record() -> float:
+	return long_best if long else best
 
 
 func equipped_skin() -> int:
@@ -120,6 +141,8 @@ func equip(key: String, index := 0) -> bool:
 		skin = index
 	elif key == "chapel" and owned.chapel:
 		chapel = not chapel
+	elif key == "long":
+		long = not long
 	elif key == "orbit" and owned.orbit:
 		orbit = not orbit
 	else:
@@ -130,7 +153,7 @@ func equip(key: String, index := 0) -> bool:
 ## Outfits a finished run would newly award. Ask before settle() records the run.
 func prizes(won: bool) -> PackedStringArray:
 	var earned := PackedStringArray()
-	if won and best < 300.0:
+	if won and not dawn_seen():
 		earned.append(SKINS[2])
 	if won and chapel and not chapel_won:
 		earned.append(SKINS[3])
@@ -139,8 +162,13 @@ func prizes(won: bool) -> PackedStringArray:
 
 func settle(seconds: float, kills: int, won: bool) -> int:
 	var previous := _snapshot()
-	best = maxf(best, minf(seconds, 300.0))
-	var gain := floori(seconds / 3.0) + floori(kills / 3.0) + (40 if won else 0)
+	var night := mode()
+	var reached := minf(seconds, night.duration)
+	if long:
+		long_best = maxf(long_best, reached)
+	else:
+		best = maxf(best, reached)
+	var gain := floori(seconds / 3.0) + floori(kills / 3.0) + (int(night.win_bonus) if won else 0)
 	if chapel:
 		gain += floori(gain * 0.25)
 		chapel_won = chapel_won or won

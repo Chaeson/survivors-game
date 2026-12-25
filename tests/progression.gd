@@ -23,6 +23,24 @@ func check(condition: bool, label: String) -> void:
 		push_error(label)
 
 
+func _long_night() -> void:
+	var file := "user://long_night_test.cfg"
+	DirAccess.remove_absolute(file)
+	var save := Profile.new()
+	save.load_profile(file)
+	check(not save.long and save.mode().duration == 300.0 and save.record() == 0.0, "A new save starts on the short night")
+	check(save.equip("long") and save.long and save.mode().duration == 720.0, "The long night can be selected")
+	check(save.settle(300, 0, false) == 100 and save.long_best == 300.0 and save.best == 0.0 and not save.can_wear(2), "Five minutes of a long night is not a victory")
+	check(save.prizes(true) == PackedStringArray(["새벽의 망토"]) and save.settle(720, 90, true) == 370, "A long victory pays the larger bonus")
+	check(save.can_wear(2) and save.prizes(true).is_empty() and save.record() == 720.0, "Surviving the long night also earns the dawn outfit")
+	var reopened := Profile.new()
+	reopened.load_profile(file)
+	check(reopened.long and reopened.long_best == 720.0 and reopened.best == 0.0, "Night length and its record survive a restart")
+	reopened.equip("long")
+	check(reopened.record() == 0.0, "Each night length keeps its own record")
+	DirAccess.remove_absolute(file)
+
+
 func capture(label: String) -> void:
 	await process_frame
 	await process_frame
@@ -64,6 +82,7 @@ func _run() -> void:
 	var again := Profile.new()
 	again.load_profile(temp)
 	check(again.chapel_won and again.equipped_skin() == 3, "Blood moon survives a restart")
+	_long_night()
 	DirAccess.remove_absolute(temp)
 	var maxed := Profile.new()
 	maxed.shards = 500
@@ -77,6 +96,11 @@ func _run() -> void:
 	game.set_process(false)
 	hud = game.hud
 	await capture("lobby")
+	press("Mode1")
+	check(game.profile.long and hud.overlay.find_child("Mode1", true, false) != null, "Lobby switches to the long night")
+	await capture("lobby-long")
+	press("Mode0")
+	check(not game.profile.long, "Lobby switches back to the short night")
 	press("Settings")
 	press("Privacy")
 	await capture("privacy")

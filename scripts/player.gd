@@ -29,6 +29,8 @@ var health := max_health
 var level := 1
 var xp := 0
 var xp_required := 10
+## Cost multiplier per level; the night's mode sets it when the run starts.
+var xp_growth := 1.35
 var invulnerable_time := 0.0
 var hit_flash_time := 0.0
 var dying := false
@@ -154,7 +156,7 @@ func add_xp(amount: int) -> void:
 	while xp >= xp_required:
 		xp -= xp_required
 		level += 1
-		xp_required = int(round(xp_required * 1.35 + 6.0))
+		xp_required = int(round(xp_required * xp_growth + 6.0))
 		health = max_health
 		health_changed.emit(health, max_health)
 		leveled_up.emit(level)

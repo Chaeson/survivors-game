@@ -2,6 +2,7 @@ extends RefCounted
 ## Built inside the HUD safe area. Rebuild a page only after a user action.
 const UI = preload("res://scripts/game_theme.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
+const Modes = preload("res://scripts/run_modes.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const OutfitPreview = preload("res://scripts/outfit_preview.gd")
 const SHARD = preload("res://assets/sprites/moon_shard.svg")
@@ -159,15 +160,20 @@ func lobby() -> void:
 	_screen(false)
 	_title("N I G H T F A L L")
 	box.add_child(UI.label("폐허의 성당" if profile.chapel else "밤의 숲", 44))
-	box.add_child(UI.label("강화된 적  ·  달 조각 +25%" if profile.chapel else "새벽까지 5분을 버티세요", 19))
+	var night: Dictionary = profile.mode()
+	box.add_child(UI.label("강화된 적  ·  달 조각 +25%" if profile.chapel else "새벽까지 %d분을 버티세요" % Modes.minutes(night), 19))
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 70
+	gap.custom_minimum_size.y = 6
 	box.add_child(gap)
+	var lengths := _row(box, 8)
+	for i in Modes.MODES.size():
+		var chosen: bool = profile.long == (i == Modes.LONG)
+		_button(lengths, "Mode%d" % i, Modes.label(Modes.MODES[i]), _set_long.bind(i == Modes.LONG), 54, chosen)
 	var stats := _row(box)
 	var section := UI.label("생존자 선택", 17, UI.GOLD)
 	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(section)
-	var best := UI.label("최고 생존   %02d:%02d" % [int(profile.best) / 60, int(profile.best) % 60], 16)
+	var best := UI.label("최고 생존   " + Modes.clock(profile.record()), 16)
 	best.add_theme_color_override("font_outline_color", Color("061320"))
 	best.add_theme_constant_override("outline_size", 5)
 	stats.add_child(best)
@@ -194,6 +200,12 @@ func lobby() -> void:
 	_tabs()
 	var status: String = "%s   ·   %s" % [Profile.SKINS[profile.equipped_skin()], "쌍월의 칼날 장착" if profile.orbit else "기본 무기"]
 	box.add_child(UI.label(profile.error if not profile.error.is_empty() else status, 16, UI.MUTED))
+
+
+func _set_long(long: bool) -> void:
+	if profile.long != long and profile.equip("long"):
+		hud.cue(&"confirm")
+	lobby()
 
 
 func _privacy(licenses := false) -> void:
@@ -341,9 +353,9 @@ func _skins() -> void:
 	elif preview == 1:
 		_button(box, "ice", "서리꽃 해금   ·   60개", _offer.bind("ice"))
 	elif preview == 2:
-		box.add_child(UI.label("처음으로 5분을 생존하면 획득합니다.", 18, UI.GOLD))
+		box.add_child(UI.label("처음으로 새벽까지 생존하면 획득합니다.", 18, UI.GOLD))
 	else:
-		box.add_child(UI.label("폐허의 성당에서 5분을 생존하면 획득합니다.", 18, UI.GOLD))
+		box.add_child(UI.label("폐허의 성당에서 새벽까지 생존하면 획득합니다.", 18, UI.GOLD))
 
 
 func _stages() -> void:

@@ -15,11 +15,9 @@ const SHAKE_HURT := 0.55
 const SHAKE_BIG_KILL := 0.45
 const SHAKE_BOSS := 0.7
 const SHAKE_MOON := 0.85
-const RUN_DURATION := 300.0
-const BLOOD_MOON_START := RUN_DURATION - 30.0
+const Modes = preload("res://scripts/run_modes.gd")
 const MOON_SPEED := 1.1
 const MAX_ENEMIES := 140
-const BOSS_INTERVAL := 60.0
 const MIN_NEW_WAVE_ENEMIES := 3
 const MAX_PICKUPS := 180
 const GENERATED_SHEET_PATH := "res://assets/sprites/player/lpc/player_sheet.png"
@@ -53,6 +51,8 @@ var shot_count := 1
 var kills := 0
 var game_over := false
 var character_selected := false
+## Length and pacing of this night; fixed when the run starts.
+var mode: Dictionary = Modes.MODES[Modes.SHORT]
 var next_boss_time := 45.0
 var best_time := 0.0
 var pending_levels: Array[int] = []
@@ -91,7 +91,7 @@ func _ready() -> void:
 	hud.restart_requested.connect(restart_game)
 	profile.load_profile(Profile.PATH if save_records else "")
 	hud.profile = profile
-	best_time = profile.best
+	best_time = profile.record()
 	get_tree().paused = true
 	hud.show_start(best_time)
 	sound.music(&"lobby")
@@ -101,8 +101,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if state != "playing" or get_tree().paused:
 		return
-	elapsed = minf(elapsed + delta, RUN_DURATION)
-	if elapsed >= RUN_DURATION:
+	elapsed = minf(elapsed + delta, mode.duration)
+	if elapsed >= mode.duration:
 		_finish_run(true)
 		return
 	spawn_timer -= delta
@@ -110,19 +110,19 @@ func _process(delta: float) -> void:
 	banner_time -= delta
 	if banner_time <= 0.0:
 		hud.banner_label.text = ""
-	if elapsed >= BLOOD_MOON_START:
+	if elapsed >= _blood_moon_start():
 		_update_blood_moon()
 	if elapsed >= next_boss_time and enemies.get_child_count() < MAX_ENEMIES:
 		var boss_level := _enemy_level() + 1
 		_spawn_enemy(boss_level, true)
-		next_boss_time += BOSS_INTERVAL
+		next_boss_time += mode.boss_interval
 		hud.banner_label.text = "%s 출현" % Bestiary.boss_name(boss_level, profile.chapel)
 		sound.play(&"boss")
 		fx.shake(SHAKE_BOSS)
 		banner_time = 4.0
 	if spawn_timer <= 0.0:
 		_spawn_wave()
-		spawn_timer = maxf(0.38, 1.10 - float(_enemy_level() - 1) * 0.075)
+		spawn_timer = maxf(0.38, 1.10 - float(_swarm_level() - 1) * 0.075)
 	if shoot_timer <= 0.0:
 		_fire_at_nearest_enemy()
 		shoot_timer = fire_interval
@@ -131,7 +131,7 @@ func _process(delta: float) -> void:
 	if spells.take_burst():
 		_fire_burst()
 	hud.update_run(elapsed, kills, _enemy_level())
-	hud.update_hint(elapsed, threats.warning())
+	hud.update_hint(Modes.pace(mode, elapsed), threats.warning())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -184,6 +184,9 @@ func _select_character(selected_weapon_type: int) -> void:
 		player.add_child(Orbit.new())
 	if profile.chapel:
 		$World/ForestFloor.enter_chapel()
+	mode = profile.mode()
+	player.xp_growth = mode.xp_growth
+	next_boss_time = mode.boss_first
 	player.show()
 	hud.update_health(player.health, player.max_health)
 	state = "playing"
@@ -201,21 +204,21 @@ func _update_blood_moon() -> void:
 		banner_time = 4.0
 		for enemy in enemies.get_children():
 			enemy.moon_speed = MOON_SPEED
-	var light := smoothstep(BLOOD_MOON_START, BLOOD_MOON_START + 3.0, elapsed)
+	var light := smoothstep(_blood_moon_start(), _blood_moon_start() + 3.0, elapsed)
 	$World/ForestFloor.modulate = Color.WHITE.lerp(Color(1.32, 0.62, 0.66), light)
 	$World/Player/Fireflies.modulate = Color.WHITE.lerp(Color(1.6, 0.42, 0.22), light)
 	$CanvasLayer/ForestShade.material.set_shader_parameter("moonlight", light)
 
 func _wave_limit() -> int:
 	# Even a completely surrounded player should see each new wave and every boss.
-	var remaining_bosses := maxi(0, ceili((RUN_DURATION - next_boss_time) / BOSS_INTERVAL))
-	var remaining_waves := Bestiary.WAVE_NAMES.size() - _enemy_level()
+	var remaining_bosses := maxi(0, ceili((mode.duration - next_boss_time) / mode.boss_interval))
+	var remaining_waves := maxi(0, Bestiary.WAVE_NAMES.size() - _enemy_level())
 	return MAX_ENEMIES - remaining_bosses - remaining_waves * MIN_NEW_WAVE_ENEMIES
 
 func _spawn_wave() -> void:
 	var level := _enemy_level()
 	var limit := _wave_limit()
-	var count := 2 + int((level - 1) * 0.5)
+	var count := 2 + int((_swarm_level() - 1) * 0.5)
 	var shortage := enemies.get_child_count() + count - limit
 	if shortage > 0:
 		_retire_offscreen_enemies(level, shortage)
@@ -258,7 +261,7 @@ func _spawn_enemy(level: int, boss: bool, angle := -1.0) -> void:
 	var direction := Vector2.RIGHT.rotated(angle)
 	var edge := minf(view_size.x / maxf(absf(direction.x), 0.01), view_size.y / maxf(absf(direction.y), 0.01)) * 0.5
 	var point: Vector2 = player.position + direction * (edge + randf_range(85, 140))
-	var elite := not boss and randf() < Bestiary.elite_chance(elapsed)
+	var elite := not boss and randf() < Bestiary.elite_chance(Modes.pace(mode, elapsed))
 	_add_enemy(level, boss, elite, point)
 
 func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
@@ -267,7 +270,7 @@ func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
 	enemy.died.connect(_on_enemy_died, CONNECT_DEFERRED)
 	enemy.struck.connect(_on_enemy_struck.bind(enemy))
 	enemies.add_child(enemy)
-	enemy.setup(player, level, boss, elite, profile.chapel)
+	enemy.setup(player, level, boss, elite, profile.chapel, mode.toughness)
 	if blood_moon:
 		enemy.moon_speed = MOON_SPEED
 
@@ -442,12 +445,22 @@ func _finish_run(won: bool) -> void:
 	joystick.reset()
 	joystick.enabled = false
 	get_tree().paused = true
-	best_time = maxf(best_time, elapsed)
+	best_time = maxf(profile.record(), elapsed)
 	var prizes: PackedStringArray = profile.prizes(won)
 	var gain := profile.settle(elapsed, kills, won)
 	sound.music(&"")
 	sound.play(&"victory" if won else &"coins")
 	hud.show_result(won, elapsed, kills, player.level, best_time, gain, prizes)
 
+func _blood_moon_start() -> float:
+	return mode.duration - mode.blood_moon
+
+
+## How dense the waves are. Separate from the enemy level so a long night fills up
+## as fast as a short one while its monsters change more slowly.
+func _swarm_level() -> int:
+	return mini(Modes.MAX_SWARM_LEVEL, 1 + int(elapsed / mode.swarm_step))
+
+
 func _enemy_level() -> int:
-	return 1 + int(elapsed / 30.0)
+	return 1 + int(elapsed / mode.wave_step)

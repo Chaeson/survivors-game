@@ -39,7 +39,7 @@ func _ready() -> void:
 	add_to_group("enemies")
 
 
-func setup(player: Node2D, level: int, boss := false, elite := false, chapel := false) -> void:
+func setup(player: Node2D, level: int, boss := false, elite := false, chapel := false, toughness := 0.0) -> void:
 	target = player
 	enemy_level = level
 	is_boss = boss
@@ -47,7 +47,7 @@ func setup(player: Node2D, level: int, boss := false, elite := false, chapel := 
 
 	var level_bonus := float(level - 1)
 	speed += level_bonus * 8.0
-	max_health = int(max_health + level_bonus * 10.0)
+	max_health = int((max_health + level_bonus * 10.0) * (1.0 + toughness * level_bonus))
 	if chapel:
 		max_health = ceili(max_health * 1.15)
 		speed *= 1.06
