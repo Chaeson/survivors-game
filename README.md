@@ -20,11 +20,11 @@ Godot 4.7 기반의 세로 화면 생존 액션 게임입니다. 기존 `vampire
 
 - **성장**에서 공격력, 최대 체력, 이동 속도, 수집 범위를 각각 5단계까지 올립니다.
 - **상점**에서 달 조각 85개로 황혼의 추적자를, 75개로 생존자 공용 보조 무기인 쌍월의 칼날을 해금합니다.
-- **의상**에서 서리꽃을 60개로 해금합니다. 5분 생존에 처음 성공하면 새벽의 망토를 얻습니다. 붉은 달 세트는 iOS 구매 테스트용 외형입니다.
+- **의상**에서 서리꽃을 60개로 해금합니다. 5분 생존에 처음 성공하면 새벽의 망토를 얻습니다. 폐허의 성당에서 5분 생존에 처음 성공하면 붉은 달을 얻습니다.
 - 의상실의 작은 초상화를 누르면 해당 생존자가 크게 보입니다. **동작 보기**로 달리기와 공격을 확인할 수 있습니다. 잠긴 의상도 미리 볼 수 있습니다. 의상은 공격 효과와 발자취를 바꾸며 피해량과 피격 범위는 유지합니다.
 - **전장**에서 폐허의 성당을 110개로 해금합니다. 적의 체력은 15%, 이동 속도는 6% 증가합니다. 석상 가고일, 촛불 망령과 두 보스인 종탑의 파수꾼, 타락한 대천사가 등장합니다. 달 조각 보상은 25% 늘어납니다.
 
-기기 내 `user://moon_profile.cfg`에 최고 기록, 달 조각, 강화 단계, 해금 상태, 착용한 의상과 무기, 선택한 전장을 저장합니다. 첫 실행 때 기존 `user://survival_record.cfg`의 최고 기록을 가져옵니다. 앱 삭제 시 기기 내 진행 기록이 사라질 수 있습니다. [상점과 iOS 테스트 안내](docs/monetization.md)에서 보상 계산 예시와 구매 복원 범위를 확인하세요.
+기기 내 `user://moon_profile.cfg`에 최고 기록, 달 조각, 강화 단계, 해금 상태, 착용한 의상과 무기, 선택한 전장을 저장합니다. 첫 실행 때 기존 `user://survival_record.cfg`의 최고 기록을 가져옵니다. 앱 삭제 시 기기 내 진행 기록이 사라질 수 있습니다. [성장과 판매 방식](docs/progression.md)에서 보상 계산 예시와 해금 조건을 확인하세요.
 
 ## 밤이 깊어질 때
 
@@ -44,7 +44,7 @@ Godot 편집기로 `project.godot`를 열고 F6/F5로 실행할 수도 있습니
 
 ## iPhone 출시 후보
 
-앱 이름은 **밤의 숲**입니다. 1.0 빌드 2는 오프라인으로 동작합니다. 앱스토어 아카이브에는 테스트 광고와 결제 모듈이 포함되지 않으며 의상실에는 플레이로 얻는 세 가지 의상만 표시됩니다. 개발용 설정에서는 붉은 달 의상과 테스트 광고를 계속 확인할 수 있습니다.
+앱 이름은 **밤의 숲**입니다. 유료 앱으로 판매하며 오프라인으로 동작합니다. 광고, 추가 결제와 관련 SDK가 없고 의상 네 벌은 모두 플레이로 얻습니다. 아카이브 스크립트는 광고 SDK나 StoreKit 설정이 섞여 있으면 실패합니다.
 
 ```sh
 ./tools/archive-ios.sh
@@ -76,7 +76,7 @@ xcrun devicectl list devices
 - 번들 ID: `com.chaeson.nightfallsurvivors`
 - Xcode 프로젝트: `build/ios/NightfallSurvivors.xcodeproj`
 - 빌드 앱: `build/DerivedData/Build/Products/Debug-iphoneos/NightfallSurvivors.app`
-- `tools/finalize_ios.py`가 StoreKit 2와 Google 테스트 광고를 연결하고 Godot 템플릿에서 사용하지 않는 빈 권한 설명을 제거합니다. 첫 빌드는 Swift 패키지를 다운로드합니다. 광고 SDK를 제외하려면 `NIGHTFALL_TEST_ADS=0 ./tools/run-ios.sh <연결된-iPhone-UDID>`로 새로 내보냅니다.
+- `tools/finalize_ios.py`가 표시 이름과 실행 화면을 설정하고 Godot 템플릿에서 사용하지 않는 빈 권한 설명을 제거합니다.
 - App Store 배포는 포함하지 않습니다. 개발 서명의 만료일은 발급된 프로비저닝 프로파일에 따릅니다.
 
 ## Android
@@ -108,9 +108,12 @@ godot --path . --resolution 432x936 --script tests/game_smoke.gd -- --screenshot
 # 몬스터 12종의 이동 프레임과 초반·후반 전투 화면을 지정한 위치에 배치해 확인합니다.
 godot --path . --resolution 540x1170 --script tests/forest_preview.gd
 
-# 달 조각, 구매 확인, 저장과 복원, 무기, 의상과 성당을 검증합니다.
+# 달 조각, 해금 확인, 저장과 다시 열기, 무기, 의상과 성당을 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/progression.gd
 godot --path . --resolution 540x1170 --script tests/progression.gd -- --screenshots
+
+# 전투 중 업그레이드 17종의 뽑기 규칙과 효과를 검증합니다.
+godot --headless --path . --fixed-fps 60 --script tests/run_upgrades.gd
 
 # 기본 의상을 포함해 16종의 동작, 윤곽선과 전투 판정을 비교합니다.
 godot --headless --path . --script tests/wardrobe.gd
@@ -134,10 +137,10 @@ godot --headless --path . --fixed-fps 60 --script tests/soak.gd -- --chapel
 - [레벨별 몬스터와 배경 원본 및 제작 기록](docs/forest-art.md)
 - [폐허의 성당과 황혼의 추적자 제작 기록](docs/chapel-art.md)
 - [기본 의상 외 12벌의 캐릭터별 원본과 생성 요청](docs/wardrobe-art.md)
-- `scripts/moon_lodge.gd`와 `scripts/moon_profile.gd`가 로비와 저장을 담당합니다. `scripts/market.gd`는 iOS의 `tools/ios_store.swift`와 상점 요청을 주고받습니다.
+- `scripts/moon_lodge.gd`와 `scripts/moon_profile.gd`가 로비와 저장을 담당합니다.
 - `scripts/lpc_animated_sprite.gd`: 기존 LPC 스프라이트 호환 경로.
 - `assets/fonts/`: Noto Sans KR 및 SIL Open Font License.
 - `assets/sprites/player/survivors/`에는 생존자 4종의 투명 4×4 시트가 있습니다. [기본 생존자 3종](docs/character-art.md)과 [황혼의 추적자](docs/chapel-art.md)의 제작 기록을 확인할 수 있습니다.
 - 기존 LPC 파일과 사용자 작업은 유지했습니다. 모바일 작업 전 주요 파일의 로컬 사본은 `.build-tools/before-mobile/`에 있습니다.
 
-현재 버전은 플레이 가능한 프로토타입입니다. 사운드, 전투 도중 저장 및 이어하기, Android 결제 연동과 스토어 배포는 이후 개발 범위입니다.
+현재 버전은 플레이 가능한 프로토타입입니다. 사운드, 전투 도중 저장 및 이어하기, Android 스토어 배포는 이후 개발 범위입니다.

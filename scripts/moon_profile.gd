@@ -1,5 +1,5 @@
 extends RefCounted
-## Only local progress lives here. Paid ownership always comes from StoreKit.
+## All progress is local and earned by playing. Nothing here is sold.
 const PATH := "user://moon_profile.cfg"
 const LEGACY := "user://survival_record.cfg"
 const UPGRADES := {
@@ -19,10 +19,8 @@ var owned := {"warden": false, "ice": false, "orbit": false, "chapel": false}
 var skin := 0
 var chapel := false
 var orbit := false
-var has_pack := false
+var chapel_won := false
 var serial := 0
-var rewarded_run := 0
-var last_gain := 0
 var error := ""
 
 
@@ -55,15 +53,13 @@ func _apply(data: Dictionary) -> void:
 	skin = clampi(int(data.get("skin", 0)), 0, SKINS.size() - 1)
 	chapel = owned.chapel and data.get("chapel", false)
 	orbit = owned.orbit and data.get("orbit", false)
+	chapel_won = owned.chapel and data.get("chapel_won", false) == true
 	serial = maxi(0, int(data.get("serial", 0)))
-	rewarded_run = clampi(int(data.get("rewarded_run", 0)), 0, serial)
-	last_gain = maxi(0, int(data.get("last_gain", 0)))
 
 
 func _snapshot() -> Dictionary:
 	return {"shards": shards, "best": best, "ranks": ranks.duplicate(), "owned": owned.duplicate(),
-		"skin": skin, "chapel": chapel, "orbit": orbit, "serial": serial,
-		"rewarded_run": rewarded_run, "last_gain": last_gain}
+		"skin": skin, "chapel": chapel, "orbit": orbit, "chapel_won": chapel_won, "serial": serial}
 
 
 func _commit(previous: Dictionary) -> bool:
@@ -111,7 +107,7 @@ func purchase(key: String) -> bool:
 
 
 func can_wear(index: int) -> bool:
-	return index == 0 or (index == 1 and owned.ice) or (index == 2 and best >= 300.0) or (index == 3 and has_pack)
+	return index == 0 or (index == 1 and owned.ice) or (index == 2 and best >= 300.0) or (index == 3 and chapel_won)
 
 
 func equipped_skin() -> int:
@@ -131,25 +127,23 @@ func equip(key: String, index := 0) -> bool:
 	return _commit(previous)
 
 
+## Outfits a finished run would newly award. Ask before settle() records the run.
+func prizes(won: bool) -> PackedStringArray:
+	var earned := PackedStringArray()
+	if won and best < 300.0:
+		earned.append(SKINS[2])
+	if won and chapel and not chapel_won:
+		earned.append(SKINS[3])
+	return earned
+
+
 func settle(seconds: float, kills: int, won: bool) -> int:
 	var previous := _snapshot()
 	best = maxf(best, minf(seconds, 300.0))
-	last_gain = floori(seconds / 3.0) + floori(kills / 3.0) + (40 if won else 0)
+	var gain := floori(seconds / 3.0) + floori(kills / 3.0) + (40 if won else 0)
 	if chapel:
-		last_gain += floori(last_gain * 0.25)
-	shards += last_gain
+		gain += floori(gain * 0.25)
+		chapel_won = chapel_won or won
+	shards += gain
 	serial += 1
-	return last_gain if _commit(previous) else 0
-
-
-func bonus() -> int:
-	return floori(last_gain * 0.5) if rewarded_run != serial else 0
-
-
-func claim_bonus(run_id: int) -> bool:
-	if serial != run_id or bonus() <= 0:
-		return false
-	var previous := _snapshot()
-	shards += bonus()
-	rewarded_run = serial
-	return _commit(previous)
+	return gain if _commit(previous) else 0

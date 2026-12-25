@@ -385,9 +385,9 @@ func _finish_run(won: bool) -> void:
 	joystick.enabled = false
 	get_tree().paused = true
 	best_time = maxf(best_time, elapsed)
-	var first_win := won and profile.best < RUN_DURATION
+	var prizes: PackedStringArray = profile.prizes(won)
 	var gain := profile.settle(elapsed, kills, won)
-	hud.show_result(won, elapsed, kills, player.level, best_time, gain, first_win)
+	hud.show_result(won, elapsed, kills, player.level, best_time, gain, prizes)
 
 func _enemy_level() -> int:
 	return 1 + int(elapsed / 30.0)

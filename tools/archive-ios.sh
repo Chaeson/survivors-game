@@ -25,7 +25,7 @@ cmp "$out/ios/$name.pck" "$app/$name.pck"
 plutil -lint "$app/PrivacyInfo.xcprivacy"
 if plutil -extract GADApplicationIdentifier raw "$app/Info.plist" >/dev/null 2>&1 ||
    find "$app" \( -iname '*.storekit' -o -iname '*GoogleMobileAds*' \) | grep -q .; then
-  echo "Unexpected test-only dependencies in archive" >&2
+  echo "Paid build must not contain an ads SDK or store configuration" >&2
   exit 1
 fi
 echo "Archive ready: $archive"

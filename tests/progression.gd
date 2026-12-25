@@ -1,7 +1,6 @@
 extends SceneTree
 ## Runs against a disposable profile. No network, real ad request or store purchase.
 const Profile = preload("res://scripts/moon_profile.gd")
-const Market = preload("res://scripts/market.gd")
 const Stage = preload("res://scenes/main.tscn")
 var passed := 0
 var failures := 0
@@ -51,31 +50,20 @@ func _run() -> void:
 	check(not save.purchase("warden") and not save.purchase("missing"), "Reject unaffordable or invalid item")
 	check(not save.equip("chapel") and not save.equip("skin", 3), "Locked selections rejected")
 	check(save.settle(60, 30, false) == 30, "Death still grants time and kill rewards")
-	var market := Market.new()
-	market.profile = save
-	market.action = "reward"
-	market.offer_run = save.serial
-	market.token = "offer"
-	market.resolve("wrong", "rewarded")
-	check(save.shards == 30, "Ignore unrelated ad response")
-	market.resolve("offer", "skipped")
-	check(save.shards == 30, "No reward for a skipped ad")
-	market.action = "reward"
-	market.resolve("offer", "rewarded")
-	market.resolve("offer", "rewarded")
-	check(save.shards == 45 and not save.claim_bonus(1), "One 50 percent reward per run")
-	check(save.settle(300, 90, true) == 170 and save.can_wear(2), "First victory unlocks the dawn outfit")
-	check(not save.claim_bonus(1), "Old reward cannot be claimed on a new run")
-	check(save.purchase("warden") and not save.purchase("warden") and save.shards == 130, "One-time unlock")
-	save.has_pack = true
-	check(save.equip("skin", 3), "Verified pack can be equipped")
+	check(save.prizes(false).is_empty() and save.prizes(true) == PackedStringArray(["새벽의 망토"]), "First victory announces the dawn outfit")
+	check(save.settle(300, 90, true) == 170 and save.can_wear(2) and save.prizes(true).is_empty(), "First victory unlocks the dawn outfit once")
+	check(save.shards == 200 and not save.can_wear(3), "Rewards come from play alone and forest wins leave the blood moon locked")
+	check(save.purchase("warden") and not save.purchase("warden") and save.shards == 115, "One-time unlock")
 	var reopened := Profile.new()
 	reopened.load_profile(temp)
-	check(reopened.best == 300.0 and reopened.shards == 130 and reopened.owned.warden, "Reopen persistent save")
-	check(reopened.equipped_skin() == 0 and not reopened.has_pack, "Local file cannot grant paid pack")
-	reopened.has_pack = true
-	check(reopened.equipped_skin() == 3, "Ownership refresh restores selected skin")
+	check(reopened.best == 300.0 and reopened.shards == 115 and reopened.owned.warden, "Reopen persistent save")
 	check(reopened.purchase("chapel") and reopened.settle(60, 0, false) == 25, "Chapel bonus and automatic selection")
+	check(not reopened.can_wear(3) and not reopened.equip("skin", 3), "A chapel defeat keeps the blood moon locked")
+	check(reopened.prizes(true) == PackedStringArray(["붉은 달"]) and reopened.settle(300, 0, true) == 175, "Chapel victory announces the blood moon")
+	check(reopened.can_wear(3) and reopened.equip("skin", 3) and reopened.prizes(true).is_empty(), "Chapel victory unlocks the blood moon once")
+	var again := Profile.new()
+	again.load_profile(temp)
+	check(again.chapel_won and again.equipped_skin() == 3, "Blood moon survives a restart")
 	DirAccess.remove_absolute(temp)
 	var maxed := Profile.new()
 	maxed.shards = 500
@@ -136,11 +124,7 @@ func _run() -> void:
 	check(display.actor.sprite_frames.get_frame_texture(&"demo", 0).atlas.resource_path.ends_with("frost_warden.png"), "Preview uses selected hero and skin")
 	press("Skin3")
 	check(game.profile.equipped_skin() == 1, "Preview does not equip an unowned skin")
-	hud.lodge.allow_test_costumes = false
-	press("Tab2")
-	check(hud.overlay.find_child("Skin3", true, false) == null, "Offline release hides unlisted store item")
-	hud.lodge.allow_test_costumes = true
-	press("Tab2")
+	check(hud.overlay.find_child("Wear", true, false) == null and hud.overlay.find_child("Buy", true, false) == null, "Locked blood moon shows how to earn it and nothing to buy")
 	if screenshots:
 		press("Skin3")
 		press("PreviewHero2")

@@ -28,7 +28,6 @@ func _start() -> void:
 	game = STAGE.instantiate()
 	game.save_records = false
 	screen.add_child(game)
-	game.hud.lodge.allow_test_costumes = false
 	Engine.max_fps = 0
 
 

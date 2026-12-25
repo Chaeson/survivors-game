@@ -1,5 +1,5 @@
 extends RefCounted
-## Built inside the HUD safe area. Rebuild a page only after a user action or a store response.
+## Built inside the HUD safe area. Rebuild a page only after a user action.
 const UI = preload("res://scripts/game_theme.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
@@ -18,20 +18,17 @@ const SKILLS := ["검 휘두르기  ·  높은 체력", "빠른 마법탄  ·  �
 const NAMES := {"warden": "황혼의 추적자", "ice": "서리꽃 의상", "orbit": "쌍월의 칼날", "chapel": "폐허의 성당"}
 var hud
 var profile
-var market
 var box: VBoxContainer
 var page := -1
 var pending := ""
 var preview := 0
 var preview_hero := 0
 var note := ""
-var allow_test_costumes := OS.is_debug_build()
 
 
 func attach(owner_hud) -> void:
 	hud = owner_hud
 	profile = hud.profile
-	market = hud.market
 	preview = profile.equipped_skin()
 
 
@@ -222,10 +219,6 @@ func _privacy(licenses := false) -> void:
 		content.text = "밤의 숲은 회원가입 없이 플레이할 수 있습니다. 개발자는 게임에서 개인정보를 수집하거나 사용자를 추적하지 않습니다.\n\n"
 		content.text += "기기에 저장되는 정보\n최고 기록, 달 조각, 강화 내역, 해금한 장비와 의상, 선택한 전장을 기기에 저장합니다. 다음 플레이에 이어 쓰기 위한 정보이며 개발자 서버로 전송하지 않습니다.\n\n"
 		content.text += "기록 삭제\n앱을 삭제하면 기기에 저장된 게임 기록도 삭제됩니다. 기기를 바꾸거나 앱을 다시 설치하면 기록을 복원하지 못할 수 있습니다."
-		if market.available():
-			content.text += "\n\n개발용 결제는 Apple이 처리하며, 앱은 의상 보유 여부를 확인합니다."
-		if market.has_ads():
-			content.text += "\n\n테스트 광고를 요청하면 Google 광고 서비스에 기기와 네트워크 정보가 전달될 수 있습니다."
 		_button(box, "Licenses", "오픈소스 라이선스", _privacy.bind(true))
 	_button(box, "Lobby", "로비로 돌아가기", lobby, 66)
 
@@ -328,15 +321,12 @@ func _show_skin(index: int) -> void:
 	preview = index
 	pending = ""
 	note = ""
-	if index == 3 and market.available() and not profile.has_pack and not market.queried:
-		market.request("catalog")
 	_render()
 
 
 func _skins() -> void:
 	_preview_row(preview)
-	var show_pack: bool = allow_test_costumes or market.available()
-	for pair in [[0, 1], [2, 3] if show_pack else [2]]:
+	for pair in [[0, 1], [2, 3]]:
 		var row := _row(box)
 		for index in pair:
 			_button(row, "Skin%d" % index, Profile.SKINS[index], _show_skin.bind(index), 62, index == preview)
@@ -348,33 +338,8 @@ func _skins() -> void:
 		_button(box, "ice", "서리꽃 해금   ·   60개", _offer.bind("ice"))
 	elif preview == 2:
 		box.add_child(UI.label("처음으로 5분을 생존하면 획득합니다.", 18, UI.GOLD))
-	elif market.available():
-		if not market.action.is_empty():
-			box.add_child(UI.label("App Store 확인 중…", 18, UI.GOLD))
-		elif not market.price.is_empty():
-			_button(box, "Buy", "붉은 달 의상 세트   ·   " + market.price, _native.bind("buy"))
-		else:
-			_button(box, "ReloadPrice", "상품 정보 다시 확인", _native.bind("catalog"))
-		if market.action.is_empty():
-			_button(box, "Restore", "구매 복원", _native.bind("restore"), 60)
 	else:
-		box.add_child(UI.label("붉은 달 의상 세트  ·  미리보기", 18, UI.GOLD))
-
-
-func _native(command: String) -> void:
-	if market.request(command):
-		note = ""
-		_render()
-
-
-func store_result(outcome: String) -> void:
-	if page == 2:
-		note = {"pending": "구매 승인을 기다리는 중입니다.", "failed": "스토어 연결을 확인해 주세요.",
-			"unavailable": "현재 판매 중인 상품이 없습니다.", "cancelled": "구매를 취소했습니다.",
-			"restored": "구매 내역을 확인했습니다.", "purchased": "구매 내역을 확인했습니다."}.get(outcome, "")
-		_render()
-	elif page == -1 and hud.overlay != null and not hud.game_ui.visible:
-		lobby()
+		box.add_child(UI.label("폐허의 성당에서 5분을 생존하면 획득합니다.", 18, UI.GOLD))
 
 
 func _stages() -> void:

@@ -10,9 +10,6 @@ const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const SAFE = preload("res://scripts/safe_area.gd")
 var profile
 var lodge := preload("res://scripts/moon_lodge.gd").new()
-var market := preload("res://scripts/market.gd").new()
-var reward_button: Button
-var reward_total: Label
 var health_label: Label
 var health_bar: ProgressBar
 var xp_bar: ProgressBar
@@ -37,7 +34,6 @@ func _ready() -> void:
 	theme = UI.make_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_hud()
-	market.completed.connect(_market_result)
 
 
 func _safe_parent(parent: Node) -> MarginContainer:
@@ -147,40 +143,8 @@ func _heading(kicker: String, title: String, subtitle: String) -> void:
 
 func show_start(record: float) -> void:
 	best_time = record
-	market.profile = profile
 	lodge.attach(self)
 	lodge.lobby()
-
-
-func _process(delta: float) -> void:
-	if profile != null and not game_ui.visible:
-		market.tick(delta)
-
-
-func _exit_tree() -> void:
-	market.cancel()
-
-
-func _offer_reward() -> void:
-	if market.request("reward"):
-		reward_button.disabled = true
-		reward_button.text = "테스트 광고 준비 중…"
-
-
-func _market_result(command: String, outcome: String) -> void:
-	if command != "reward":
-		lodge.store_result(outcome)
-		return
-	if not is_instance_valid(reward_button):
-		return
-	if outcome == "rewarded":
-		reward_button.text = "추가 보상을 받았습니다"
-		reward_button.disabled = true
-		reward_total.text = "보유 달 조각   %d개" % profile.shards
-	else:
-		reward_button.disabled = false
-		reward_button.text = "테스트 광고 재시도   ·   +%d개" % profile.bonus()
-		reward_total.text = "광고 보상 미지급  ·  현재 %d개" % profile.shards
 
 
 func _choose(index: int) -> void:
@@ -211,7 +175,7 @@ func show_pause(upgrade_summary := "") -> void:
 	overlay_box.add_child(UI.button("처음부터 다시", func(): restart_requested.emit()))
 
 
-func show_result(won: bool, seconds: float, kills: int, level: int, record: float, gain: int, first_win: bool) -> void:
+func show_result(won: bool, seconds: float, kills: int, level: int, record: float, gain: int, prizes := PackedStringArray()) -> void:
 	game_ui.hide()
 	_new_overlay()
 	_heading("DAWN BREAKS" if won else "THE FOREST REMEMBERS", "새벽을 맞이했습니다" if won else "밤에 남긴 발자취", "다음 여정에서는 더 멀리 나아갈 수 있습니다." if not won else "어둠을 이겨냈습니다. 또 다른 생존자로 도전해 보세요.")
@@ -220,14 +184,9 @@ func show_result(won: bool, seconds: float, kills: int, level: int, record: floa
 	overlay_box.add_child(UI.label("최고 생존  %02d:%02d" % [int(record) / 60, int(record) % 60], 18, UI.MUTED))
 	if profile.error.is_empty():
 		overlay_box.add_child(UI.label("달 조각   +%d개" % gain, 30, Color("9ce4d1")))
-		reward_total = UI.label("보유 달 조각   %d개" % profile.shards, 18)
-		overlay_box.add_child(reward_total)
-		if first_win:
-			overlay_box.add_child(UI.label("첫 생존 보상  ·  새벽의 망토 획득", 18, UI.GOLD))
-		if market.has_ads() and profile.bonus() > 0:
-			reward_button = UI.button("테스트 광고 1편 보기   ·   +%d개" % profile.bonus(), _offer_reward, 70)
-			reward_button.name = "RewardAd"
-			overlay_box.add_child(reward_button)
+		overlay_box.add_child(UI.label("보유 달 조각   %d개" % profile.shards, 18))
+		for prize in prizes:
+			overlay_box.add_child(UI.label("첫 생존 보상  ·  %s 획득" % prize, 18, UI.GOLD))
 	else:
 		overlay_box.add_child(UI.label(profile.error, 17, UI.GOLD))
 	var back := UI.button("로비로 돌아가기", func(): restart_requested.emit(), 76)
