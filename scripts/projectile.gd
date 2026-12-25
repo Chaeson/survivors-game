@@ -6,8 +6,18 @@ const Wardrobe = preload("res://scripts/wardrobe.gd")
 @export var lifetime := 1.25
 @export var spin_speed := 18.0
 
-@onready var body: Polygon2D = $Body
-@onready var core: Polygon2D = $Core
+## Drawn height on screen, in pixels, for each attack.
+const ART := {
+	&"sword": [preload("res://assets/sprites/fx/slash.png"), 78.0],
+	&"magic": [preload("res://assets/sprites/fx/bolt.png"), 38.0],
+	&"disc": [preload("res://assets/sprites/fx/disc.png"), 44.0],
+}
+const PALE_BOLT := preload("res://assets/sprites/fx/bolt_pale.png")
+const SWORD_STRETCH := Vector2(1.85, 0.82)
+## How far a costume pulls the effect towards its accent colour.
+const COSTUME_TINT := 0.8
+
+@onready var art: Sprite2D = $Art
 
 var damage := 8
 var direction := Vector2.RIGHT
@@ -34,10 +44,7 @@ func setup(start: Vector2, aim_direction: Vector2, hit_damage: int, pierce_count
 	style = projectile_style
 	costume = skin
 	_apply_style()
-	if costume > 0:
-		body.hide()
-		core.hide()
-		queue_redraw()
+	_dress()
 
 
 func _process(delta: float) -> void:
@@ -86,63 +93,30 @@ func _apply_style() -> void:
 			speed = 490.0
 			lifetime = 2.1
 			pierce += 7
-			body.hide()
-			core.hide()
-			queue_redraw()
 		&"sword":
 			speed = 80.0
 			lifetime = 0.14
 			spin_speed = 0.0
 			pierce += 4
 			rotation = direction.angle()
-			scale = Vector2(1.85, 0.82)
-			body.color = Color(0.92, 0.94, 1.0, 0.88)
-			core.color = Color(0.35, 0.4, 0.62, 0.96)
+			scale = SWORD_STRETCH
 		&"magic":
 			speed = 650.0
 			lifetime = 1.25
 			spin_speed = 18.0
 			rotation = randf() * TAU
 			scale = Vector2.ONE
-			body.color = Color(0.58, 0.78, 1.0, 1.0)
-			core.color = Color(0.18, 0.24, 0.74, 1.0)
 		_:
 			rotation = randf() * TAU
 
-func _draw() -> void:
-	if costume > 0:
-		_draw_costume_attack()
-	elif style == &"disc":
-		draw_arc(Vector2.ZERO, 14, 0, TAU, 24, Color("542c20"), 8)
-		draw_arc(Vector2.ZERO, 14, 0, TAU, 24, Color("edbf68"), 4)
-		for i in range(3):
-			draw_arc(Vector2.ZERO, 17, i * TAU / 3, i * TAU / 3 + 1.5, 9, Color("66fbff"), 3)
 
 
-func _draw_costume_attack() -> void:
-	var tint: Color = Wardrobe.ACCENTS[costume]
-	var edge := tint.lerp(Color.WHITE, 0.68)
-	var shade := tint.darkened(0.64)
-	if style == &"sword":
-		# The collision area stays fixed while the slash follows the equipped blade.
-		draw_arc(Vector2(-13, 0), 22, -1.36, 1.36, 18, shade, 8)
-		draw_arc(Vector2(-13, 0), 23, -1.36, 1.36, 18, tint, 5)
-		draw_arc(Vector2(-13, 0), 25, -1.24, 1.24, 18, edge, 2)
-		return
-	var ring := style == &"disc"
-	var radius := 13.0 if ring else 7.0
-	if not ring:
-		draw_circle(Vector2.ZERO, radius, shade if costume == 3 else edge)
-	draw_arc(Vector2.ZERO, radius, 0, TAU, 24, shade, 6)
-	draw_arc(Vector2.ZERO, radius, 0, TAU, 24, tint, 3)
-	# Ice facets, a sunburst or three swept hooks, all on the same trajectory.
-	var points: int = [0, 6, 10, 3][costume]
-	for i in points:
-		var axis := Vector2.RIGHT.rotated(i * TAU / points)
-		var side := axis.orthogonal()
-		var root := axis * radius
-		var tip := axis * (radius + (5 if costume == 2 else 8))
-		if costume == 3:
-			tip += side * 8
-		draw_colored_polygon(PackedVector2Array([root - side * 3, tip, root + side * 3]), tint)
-		draw_line(root, tip, edge, 1.4)
+## The hit area keeps its shape; only the picture is sized and tinted here.
+func _dress() -> void:
+	var look: Array = ART.get(style, ART[&"magic"])
+	var texture: Texture2D = look[0]
+	if costume > 0 and style != &"sword" and style != &"disc":
+		texture = PALE_BOLT
+	art.texture = texture
+	art.scale = Vector2.ONE * (look[1] / texture.get_height()) / scale
+	art.self_modulate = Color.WHITE.lerp(Wardrobe.ACCENTS[costume], COSTUME_TINT) if costume > 0 else Color.WHITE

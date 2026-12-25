@@ -1,197 +1,227 @@
 [
- {
-  "asset_id": "cfb0f410-4ff5-4124-8d9f-6d38230361d7",
-  "sha12": "5b7d95efd930",
-  "label": "assets/sprites/player/survivors/guardian.png"
- },
- {
-  "asset_id": "c1f958c8-cb6e-47fd-a473-f7a742c131d1",
-  "sha12": "c0bcc917f961",
-  "label": "assets/sprites/player/survivors/hunter.png"
- },
- {
-  "asset_id": "b653172b-e41d-41dc-98f5-1296d3629cde",
-  "sha12": "8251fa71a2a2",
-  "label": "assets/sprites/player/survivors/mage.png"
- },
- {
-  "asset_id": "3e1fb4ca-fcf9-489f-87bd-962f0671c13d",
-  "sha12": "f0ba4af11682",
-  "label": "assets/sprites/player/survivors/warden.png"
- },
- {
-  "asset_id": "8abd6d4a-e1db-4ae5-9107-39a00f445261",
-  "sha12": "372fa584a3f8",
-  "label": "assets/sprites/player/survivors/pilgrim.png"
- },
- {
-  "asset_id": "1f5d9f7d-85fb-4efc-a0f6-15af752ac375",
-  "sha12": "8f9fc41a823e",
-  "label": "assets/sprites/player/survivors/dancer.png"
- },
- {
-  "asset_id": "f1c12963-15af-4b07-a1c1-491ed05beb63",
-  "sha12": "8bb279a1eb31",
-  "label": "assets/sprites/player/survivors/costumes/frost_guardian.png"
- },
- {
-  "asset_id": "b6c06a3b-8d71-4138-b275-7dba52b10e18",
-  "sha12": "ef42eabf31f9",
-  "label": "assets/sprites/player/survivors/costumes/frost_hunter.png"
- },
- {
-  "asset_id": "719387d8-6b6e-430c-aa5e-cdba20ef4b69",
-  "sha12": "1d2e92c38cce",
-  "label": "assets/sprites/player/survivors/costumes/frost_mage.png"
- },
- {
-  "asset_id": "9bac664c-bfda-4003-8040-4480c8e45286",
-  "sha12": "eee5b43a4b7e",
-  "label": "assets/sprites/player/survivors/costumes/frost_warden.png"
- },
- {
-  "asset_id": "1ffb427c-354a-4b22-bffa-767243486fdc",
-  "sha12": "08aa70a8c3e2",
-  "label": "assets/sprites/player/survivors/costumes/frost_pilgrim.png"
- },
- {
-  "asset_id": "e1c09254-d20f-439a-bb0c-c8af062de646",
-  "sha12": "a5cd71397803",
-  "label": "assets/sprites/player/survivors/costumes/frost_dancer.png"
- },
- {
-  "asset_id": "5d0d793e-2072-4e8f-b920-a8d21b19ee6c",
-  "sha12": "66df3b1e1219",
-  "label": "assets/sprites/player/survivors/costumes/dawn_guardian.png"
- },
- {
-  "asset_id": "c0824032-0e31-482e-9913-c41434b8f411",
-  "sha12": "e3a2fb61aa3d",
-  "label": "assets/sprites/player/survivors/costumes/dawn_hunter.png"
- },
- {
-  "asset_id": "05840aa5-2179-4c7c-b66a-97f5685a27df",
-  "sha12": "4681057a1781",
-  "label": "assets/sprites/player/survivors/costumes/dawn_mage.png"
- },
- {
-  "asset_id": "7b0a8fe6-18e2-4def-8c47-1f352727bc20",
-  "sha12": "f1acfea8b4e5",
-  "label": "assets/sprites/player/survivors/costumes/dawn_warden.png"
- },
- {
-  "asset_id": "6cea90f6-932f-4aa5-904e-3e7312c0e60e",
-  "sha12": "148902793e74",
-  "label": "assets/sprites/player/survivors/costumes/dawn_pilgrim.png"
- },
- {
-  "asset_id": "332a2980-94b8-410d-82d0-7ecde0551223",
-  "sha12": "75c494dc0088",
-  "label": "assets/sprites/player/survivors/costumes/dawn_dancer.png"
- },
- {
-  "asset_id": "b4bf5b94-c5d6-419d-8364-5d0a44e632eb",
-  "sha12": "545b754ccf5a",
-  "label": "assets/sprites/player/survivors/costumes/blood_guardian.png"
- },
- {
-  "asset_id": "9ac428ac-e79c-49e1-a420-78c0019318c8",
-  "sha12": "391d5293d076",
-  "label": "assets/sprites/player/survivors/costumes/blood_hunter.png"
- },
- {
-  "asset_id": "cdd4cfca-5d2e-4a87-addd-d855f3909973",
-  "sha12": "efaa3b97ad31",
-  "label": "assets/sprites/player/survivors/costumes/blood_mage.png"
- },
- {
-  "asset_id": "674f87dc-97d2-4481-9910-d678761de8f0",
-  "sha12": "19faa76d2c5f",
-  "label": "assets/sprites/player/survivors/costumes/blood_warden.png"
- },
- {
-  "asset_id": "83d12b53-cec6-4219-8a41-5b81ededfdd7",
-  "sha12": "63e87051e113",
-  "label": "assets/sprites/player/survivors/costumes/blood_pilgrim.png"
- },
- {
-  "asset_id": "24a94856-fbce-43de-b0f7-b8dbb94ef968",
-  "sha12": "8f4001562019",
-  "label": "assets/sprites/player/survivors/costumes/blood_dancer.png"
- },
- {
-  "asset_id": "b41b02a9-7713-4fb5-aa16-cfe21b59b2ce",
-  "sha12": "40637671bc5a",
-  "label": "assets/sprites/enemies/dusk.png"
- },
- {
-  "asset_id": "791aeff5-3ce5-40aa-89a2-41611c9c0cf2",
-  "sha12": "158cfcf8deac",
-  "label": "assets/sprites/enemies/midnight.png"
- },
- {
-  "asset_id": "8f9ff9fa-7f52-4cbb-87e8-d12d5d7f8a6c",
-  "sha12": "613e4e2c8f4d",
-  "label": "assets/sprites/enemies/eclipse.png"
- },
- {
-  "asset_id": "3ba2ea89-ba9f-483d-8034-9770613f9125",
-  "sha12": "fc2145cee20b",
-  "label": "assets/sprites/enemies/abbey.png"
- },
- {
-  "asset_id": "a02342ea-9a1b-424f-9e33-49e5e0def5d2",
-  "sha12": "b92c83ebdeb7",
-  "label": "assets/sprites/enemies/frost.png"
- },
- {
-  "asset_id": "d1898327-0468-4c0c-99a1-b1bfde090053",
-  "sha12": "e27b500f884c",
-  "label": "assets/sprites/enemies/ember.png"
- },
- {
-  "asset_id": "dc58fe6a-b4e6-4af3-869e-dcf9365718d1",
-  "sha12": "d4258f1b30fa",
-  "label": "assets/backgrounds/moonlit_forest.png"
- },
- {
-  "asset_id": "0734d86b-0a8e-4016-9ca1-d6d8d8dadfc0",
-  "sha12": "67e78a3e6ac5",
-  "label": "assets/backgrounds/cathedral.png"
- },
- {
-  "asset_id": "22aa2145-aa17-418f-9026-689a4400a48e",
-  "sha12": "e4a8e1cb0f47",
-  "label": "assets/backgrounds/frost_floor.png"
- },
- {
-  "asset_id": "b3d212e0-f3a7-4a09-99d3-3aaa121f2fc3",
-  "sha12": "fad413b86a3d",
-  "label": "assets/backgrounds/ember_floor.png"
- },
- {
-  "asset_id": "b520540a-d69d-47fd-b1cf-dd35efa27357",
-  "sha12": "1b0c0b917c53",
-  "label": "assets/backgrounds/grove.png"
- },
- {
-  "asset_id": "32532f67-3203-4aba-abd0-3acad7de8d5c",
-  "sha12": "d43754aca933",
-  "label": "assets/backgrounds/relics.png"
- },
- {
-  "asset_id": "bdae40ad-5779-4cde-99aa-0f35352757c6",
-  "sha12": "44b2a9f54d71",
-  "label": "assets/backgrounds/frost_props.png"
- },
- {
-  "asset_id": "dad17767-da30-4a7f-a873-cb996ad87183",
-  "sha12": "18af4fd7bce0",
-  "label": "assets/backgrounds/ember_props.png"
- },
- {
-  "asset_id": "15150a32-4060-4721-a03d-55eab802263b",
-  "sha12": "445cf158e94e",
-  "label": "assets/backgrounds/forest_title.png"
- }
+  {
+    "asset_id": "cfb0f410-4ff5-4124-8d9f-6d38230361d7",
+    "sha12": "5b7d95efd930",
+    "label": "assets/sprites/player/survivors/guardian.png"
+  },
+  {
+    "asset_id": "c1f958c8-cb6e-47fd-a473-f7a742c131d1",
+    "sha12": "c0bcc917f961",
+    "label": "assets/sprites/player/survivors/hunter.png"
+  },
+  {
+    "asset_id": "b653172b-e41d-41dc-98f5-1296d3629cde",
+    "sha12": "8251fa71a2a2",
+    "label": "assets/sprites/player/survivors/mage.png"
+  },
+  {
+    "asset_id": "3e1fb4ca-fcf9-489f-87bd-962f0671c13d",
+    "sha12": "f0ba4af11682",
+    "label": "assets/sprites/player/survivors/warden.png"
+  },
+  {
+    "asset_id": "8abd6d4a-e1db-4ae5-9107-39a00f445261",
+    "sha12": "372fa584a3f8",
+    "label": "assets/sprites/player/survivors/pilgrim.png"
+  },
+  {
+    "asset_id": "1f5d9f7d-85fb-4efc-a0f6-15af752ac375",
+    "sha12": "8f9fc41a823e",
+    "label": "assets/sprites/player/survivors/dancer.png"
+  },
+  {
+    "asset_id": "f1c12963-15af-4b07-a1c1-491ed05beb63",
+    "sha12": "8bb279a1eb31",
+    "label": "assets/sprites/player/survivors/costumes/frost_guardian.png"
+  },
+  {
+    "asset_id": "b6c06a3b-8d71-4138-b275-7dba52b10e18",
+    "sha12": "ef42eabf31f9",
+    "label": "assets/sprites/player/survivors/costumes/frost_hunter.png"
+  },
+  {
+    "asset_id": "719387d8-6b6e-430c-aa5e-cdba20ef4b69",
+    "sha12": "1d2e92c38cce",
+    "label": "assets/sprites/player/survivors/costumes/frost_mage.png"
+  },
+  {
+    "asset_id": "9bac664c-bfda-4003-8040-4480c8e45286",
+    "sha12": "eee5b43a4b7e",
+    "label": "assets/sprites/player/survivors/costumes/frost_warden.png"
+  },
+  {
+    "asset_id": "1ffb427c-354a-4b22-bffa-767243486fdc",
+    "sha12": "08aa70a8c3e2",
+    "label": "assets/sprites/player/survivors/costumes/frost_pilgrim.png"
+  },
+  {
+    "asset_id": "e1c09254-d20f-439a-bb0c-c8af062de646",
+    "sha12": "a5cd71397803",
+    "label": "assets/sprites/player/survivors/costumes/frost_dancer.png"
+  },
+  {
+    "asset_id": "5d0d793e-2072-4e8f-b920-a8d21b19ee6c",
+    "sha12": "66df3b1e1219",
+    "label": "assets/sprites/player/survivors/costumes/dawn_guardian.png"
+  },
+  {
+    "asset_id": "c0824032-0e31-482e-9913-c41434b8f411",
+    "sha12": "e3a2fb61aa3d",
+    "label": "assets/sprites/player/survivors/costumes/dawn_hunter.png"
+  },
+  {
+    "asset_id": "05840aa5-2179-4c7c-b66a-97f5685a27df",
+    "sha12": "4681057a1781",
+    "label": "assets/sprites/player/survivors/costumes/dawn_mage.png"
+  },
+  {
+    "asset_id": "7b0a8fe6-18e2-4def-8c47-1f352727bc20",
+    "sha12": "f1acfea8b4e5",
+    "label": "assets/sprites/player/survivors/costumes/dawn_warden.png"
+  },
+  {
+    "asset_id": "6cea90f6-932f-4aa5-904e-3e7312c0e60e",
+    "sha12": "148902793e74",
+    "label": "assets/sprites/player/survivors/costumes/dawn_pilgrim.png"
+  },
+  {
+    "asset_id": "332a2980-94b8-410d-82d0-7ecde0551223",
+    "sha12": "75c494dc0088",
+    "label": "assets/sprites/player/survivors/costumes/dawn_dancer.png"
+  },
+  {
+    "asset_id": "b4bf5b94-c5d6-419d-8364-5d0a44e632eb",
+    "sha12": "545b754ccf5a",
+    "label": "assets/sprites/player/survivors/costumes/blood_guardian.png"
+  },
+  {
+    "asset_id": "9ac428ac-e79c-49e1-a420-78c0019318c8",
+    "sha12": "391d5293d076",
+    "label": "assets/sprites/player/survivors/costumes/blood_hunter.png"
+  },
+  {
+    "asset_id": "cdd4cfca-5d2e-4a87-addd-d855f3909973",
+    "sha12": "efaa3b97ad31",
+    "label": "assets/sprites/player/survivors/costumes/blood_mage.png"
+  },
+  {
+    "asset_id": "674f87dc-97d2-4481-9910-d678761de8f0",
+    "sha12": "19faa76d2c5f",
+    "label": "assets/sprites/player/survivors/costumes/blood_warden.png"
+  },
+  {
+    "asset_id": "83d12b53-cec6-4219-8a41-5b81ededfdd7",
+    "sha12": "63e87051e113",
+    "label": "assets/sprites/player/survivors/costumes/blood_pilgrim.png"
+  },
+  {
+    "asset_id": "24a94856-fbce-43de-b0f7-b8dbb94ef968",
+    "sha12": "8f4001562019",
+    "label": "assets/sprites/player/survivors/costumes/blood_dancer.png"
+  },
+  {
+    "asset_id": "b41b02a9-7713-4fb5-aa16-cfe21b59b2ce",
+    "sha12": "40637671bc5a",
+    "label": "assets/sprites/enemies/dusk.png"
+  },
+  {
+    "asset_id": "791aeff5-3ce5-40aa-89a2-41611c9c0cf2",
+    "sha12": "158cfcf8deac",
+    "label": "assets/sprites/enemies/midnight.png"
+  },
+  {
+    "asset_id": "8f9ff9fa-7f52-4cbb-87e8-d12d5d7f8a6c",
+    "sha12": "613e4e2c8f4d",
+    "label": "assets/sprites/enemies/eclipse.png"
+  },
+  {
+    "asset_id": "3ba2ea89-ba9f-483d-8034-9770613f9125",
+    "sha12": "fc2145cee20b",
+    "label": "assets/sprites/enemies/abbey.png"
+  },
+  {
+    "asset_id": "a02342ea-9a1b-424f-9e33-49e5e0def5d2",
+    "sha12": "b92c83ebdeb7",
+    "label": "assets/sprites/enemies/frost.png"
+  },
+  {
+    "asset_id": "d1898327-0468-4c0c-99a1-b1bfde090053",
+    "sha12": "e27b500f884c",
+    "label": "assets/sprites/enemies/ember.png"
+  },
+  {
+    "asset_id": "dc58fe6a-b4e6-4af3-869e-dcf9365718d1",
+    "sha12": "d4258f1b30fa",
+    "label": "assets/backgrounds/moonlit_forest.png"
+  },
+  {
+    "asset_id": "0734d86b-0a8e-4016-9ca1-d6d8d8dadfc0",
+    "sha12": "67e78a3e6ac5",
+    "label": "assets/backgrounds/cathedral.png"
+  },
+  {
+    "asset_id": "22aa2145-aa17-418f-9026-689a4400a48e",
+    "sha12": "e4a8e1cb0f47",
+    "label": "assets/backgrounds/frost_floor.png"
+  },
+  {
+    "asset_id": "b3d212e0-f3a7-4a09-99d3-3aaa121f2fc3",
+    "sha12": "fad413b86a3d",
+    "label": "assets/backgrounds/ember_floor.png"
+  },
+  {
+    "asset_id": "b520540a-d69d-47fd-b1cf-dd35efa27357",
+    "sha12": "1b0c0b917c53",
+    "label": "assets/backgrounds/grove.png"
+  },
+  {
+    "asset_id": "32532f67-3203-4aba-abd0-3acad7de8d5c",
+    "sha12": "d43754aca933",
+    "label": "assets/backgrounds/relics.png"
+  },
+  {
+    "asset_id": "bdae40ad-5779-4cde-99aa-0f35352757c6",
+    "sha12": "44b2a9f54d71",
+    "label": "assets/backgrounds/frost_props.png"
+  },
+  {
+    "asset_id": "dad17767-da30-4a7f-a873-cb996ad87183",
+    "sha12": "18af4fd7bce0",
+    "label": "assets/backgrounds/ember_props.png"
+  },
+  {
+    "asset_id": "15150a32-4060-4721-a03d-55eab802263b",
+    "sha12": "445cf158e94e",
+    "label": "assets/backgrounds/forest_title.png"
+  },
+  {
+    "asset_id": "2a25807c-8fa3-4936-8f8f-2a8c3ae69717",
+    "sha12": "049aebfd72ac",
+    "label": "assets/sprites/fx/slash.png"
+  },
+  {
+    "asset_id": "9a274f37-5ef7-44fe-bb4a-be4741adefa8",
+    "sha12": "5380a04f73b6",
+    "label": "assets/sprites/fx/orbit_blade.png"
+  },
+  {
+    "asset_id": "6d1a088f-1606-4e67-9f92-2d66ac91a6a6",
+    "sha12": "fe88acafe50f",
+    "label": "assets/sprites/fx/bolt.png"
+  },
+  {
+    "asset_id": "6d1a088f-1606-4e67-9f92-2d66ac91a6a6",
+    "sha12": "03cc75d76d9b",
+    "label": "assets/sprites/fx/bolt_pale.png"
+  },
+  {
+    "asset_id": "b54839df-9d1f-4ead-863e-7f00311021cb",
+    "sha12": "23a4269ab81b",
+    "label": "assets/sprites/fx/disc.png"
+  },
+  {
+    "asset_id": "2a583d64-e6bd-40e4-87d0-a4acb8179efb",
+    "sha12": "b85ebd6c5276",
+    "label": "assets/sprites/fx/xp_gem.png"
+  }
 ]

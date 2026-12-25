@@ -122,7 +122,7 @@ godot --headless --path . --fixed-fps 60 --script tests/run_upgrades.gd
 # 설정 저장, 모든 음원 파일, 사건별 효과음과 설정 화면을 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/audio.gd
 
-# 데미지 숫자, 처치 파티클, 화면 흔들림과 피격 플래시를 검증합니다.
+# 처치 파티클, 화면 흔들림과 피격 플래시를 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/battle_fx.gd
 
 # 바닥 아이템, 보물 상자, 생존자 고유 특성을 검증합니다.

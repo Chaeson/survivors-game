@@ -1,6 +1,6 @@
 extends SceneTree
 ## Run: godot --headless --path . --fixed-fps 60 --script tests/battle_fx.gd
-## Damage numbers, kill bursts, camera shake and the hurt flash, on the live scene.
+## Kill bursts, camera shake and the hurt flash, on the live scene.
 ## Add `-- --screenshots` with a window to save build/screenshots/impact.png.
 const Settings = preload("res://scripts/game_settings.gd")
 const Fx = preload("res://scripts/battle_fx.gd")
@@ -56,40 +56,25 @@ func _run() -> void:
 	var camera: Camera2D = hero.get_node("Camera2D")
 	await frames(2)
 
-	# Damage numbers
 	var foe = spawn(Vector2(140, 0))
 	foe.health = 500
 	foe.take_damage(7)
-	check(fx.numbers.size() == 1 and fx.numbers[0].text == "7" and not fx.numbers[0].strong, "A hit shows its damage")
-	check(fx.numbers[0].at.y < foe.position.y, "The number starts above the enemy")
-	foe.take_damage(game.damage * 2)
-	check(fx.numbers.size() == 2 and fx.numbers[1].strong, "Empowered hits are highlighted")
-	fx.number(foe.global_position, 0)
-	check(fx.numbers.size() == 2, "Zero damage shows nothing")
-	for i in Fx.MAX_NUMBERS + 20:
-		fx.number(foe.global_position, i + 1)
-	check(fx.numbers.size() == Fx.MAX_NUMBERS and fx.numbers[-1].text == str(Fx.MAX_NUMBERS + 20), "Numbers are capped and keep the newest")
+	await frames(2)
+	check(foe.health == 493 and not fx.has_method("number") and fx._surface.get_child_count() == 1, "A hit lands without a floating number")
 	if "--screenshots" in OS.get_cmdline_user_args():
-		fx.numbers.clear()
-		for i in 6:
-			var other = spawn(Vector2.RIGHT.rotated(i * TAU / 6.0) * 150.0)
-			other.health = 500
-			other.take_damage(14 if i % 2 else 28)
 		fx.burst(hero.global_position + Vector2(0, 110))
 		fx.burst(hero.global_position + Vector2(-90, -160), true)
 		fx.flash()
 		await frames(7)
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://build/screenshots/impact.png")
-	await frames(roundi(Fx.NUMBER_LIFE * 60.0) + 4)
-	check(fx.numbers.is_empty(), "Numbers fade away")
 
 	# Kill bursts
 	var before: int = fx.bursts
 	var doomed = spawn(Vector2(0, 160))
 	doomed.take_damage(9999)
 	await frames(2)
-	check(fx.bursts == before + 1 and fx.numbers.size() == 1, "A kill sprays particles and still shows the final hit")
+	check(fx.bursts == before + 1, "A kill sprays particles")
 	for i in Fx.MAX_BURSTS + 5:
 		fx.burst(hero.global_position)
 	check(fx.bursts == Fx.MAX_BURSTS and not fx.burst(hero.global_position), "Ordinary bursts are capped")

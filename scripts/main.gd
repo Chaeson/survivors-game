@@ -9,8 +9,6 @@ const Settings = preload("res://scripts/game_settings.gd")
 const HURT_BUZZ_MS := 35
 const DEATH_BUZZ_MS := 120
 const BIG_KILL_XP := 10
-const STRONG_HIT := 1.5
-const NUMBER_HEIGHT := 30.0
 const SHAKE_HURT := 0.55
 const SHAKE_BIG_KILL := 0.45
 const SHAKE_BOSS := 0.7
@@ -345,11 +343,9 @@ func _fire_burst() -> void:
 			upgrades.weapon_stat("burst", "damage"), upgrades.weapon_stat("burst", "pierce"))
 		star.modulate = Color("98faff")
 
-func _on_enemy_struck(amount: int, enemy: Node2D) -> void:
+func _on_enemy_struck(_amount: int, enemy: Node2D) -> void:
 	if not enemy.dead:
 		sound.play(&"hit")
-	var above: Vector2 = enemy.global_position + Vector2.UP * NUMBER_HEIGHT * enemy.scale.y
-	fx.number(above, amount, amount >= damage * STRONG_HIT)
 
 func _on_enemy_died(enemy_position: Vector2, xp_value: int, boss := false, elite := false) -> void:
 	if game_over:
