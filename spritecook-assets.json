@@ -223,5 +223,30 @@
     "asset_id": "2a583d64-e6bd-40e4-87d0-a4acb8179efb",
     "sha12": "b85ebd6c5276",
     "label": "assets/sprites/fx/xp_gem.png"
+  },
+  {
+    "asset_id": "e6001163-721c-48da-924b-a22d67c81088",
+    "sha12": "d9943d410159",
+    "label": "assets/sprites/fx/smash.png"
+  },
+  {
+    "asset_id": "cded9b9e-ae96-4682-843b-8ceef674acfd",
+    "sha12": "671b4dcbdb3b",
+    "label": "assets/sprites/fx/fan.png"
+  },
+  {
+    "asset_id": "cded9b9e-ae96-4682-843b-8ceef674acfd",
+    "sha12": "b323a9e814de",
+    "label": "assets/sprites/fx/fan_pale.png"
+  },
+  {
+    "asset_id": "3c48c4ac-c790-49b3-8988-fca46c0250d3",
+    "sha12": "281119c150b2",
+    "label": "assets/sprites/fx/star.png"
+  },
+  {
+    "asset_id": "3c48c4ac-c790-49b3-8988-fca46c0250d3",
+    "sha12": "a7f4daaa43c9",
+    "label": "assets/sprites/fx/star_pale.png"
   }
 ]

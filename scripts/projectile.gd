@@ -6,13 +6,23 @@ const Wardrobe = preload("res://scripts/wardrobe.gd")
 @export var lifetime := 1.25
 @export var spin_speed := 18.0
 
-## Drawn height on screen, in pixels, for each attack.
+## Each survivor's attack picture and its drawn height on screen, in pixels.
 const ART := {
-	&"sword": [preload("res://assets/sprites/fx/slash.png"), 78.0],
-	&"magic": [preload("res://assets/sprites/fx/bolt.png"), 38.0],
+	&"slash": [preload("res://assets/sprites/fx/slash.png"), 78.0],
+	&"smash": [preload("res://assets/sprites/fx/smash.png"), 86.0],
+	&"bolt": [preload("res://assets/sprites/fx/bolt.png"), 38.0],
+	&"star": [preload("res://assets/sprites/fx/star.png"), 42.0],
 	&"disc": [preload("res://assets/sprites/fx/disc.png"), 44.0],
+	&"fan": [preload("res://assets/sprites/fx/fan.png"), 50.0],
 }
-const PALE_BOLT := preload("res://assets/sprites/fx/bolt_pale.png")
+## Greyscale copies of the coloured pictures, so a costume can tint them.
+const PALE := {
+	&"bolt": preload("res://assets/sprites/fx/bolt_pale.png"),
+	&"star": preload("res://assets/sprites/fx/star_pale.png"),
+	&"fan": preload("res://assets/sprites/fx/fan_pale.png"),
+}
+## The picture used when the caller does not name one.
+const DEFAULT_LOOK := {&"sword": &"slash", &"magic": &"bolt", &"disc": &"disc"}
 const SWORD_STRETCH := Vector2(1.85, 0.82)
 ## How far a costume pulls the effect towards its accent colour.
 const COSTUME_TINT := 0.8
@@ -24,6 +34,7 @@ var direction := Vector2.RIGHT
 var pierce := 0
 var style: StringName = &"magic"
 var costume := 0
+var look: StringName = &"bolt"
 var hit_targets: Dictionary = {}
 var spent := false
 var hunter := false
@@ -36,13 +47,14 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
-func setup(start: Vector2, aim_direction: Vector2, hit_damage: int, pierce_count: int, projectile_style: StringName = &"magic", skin := 0) -> void:
+func setup(start: Vector2, aim_direction: Vector2, hit_damage: int, pierce_count: int, projectile_style: StringName = &"magic", skin := 0, picture: StringName = &"") -> void:
 	global_position = start
 	direction = aim_direction.normalized()
 	damage = hit_damage
 	pierce = pierce_count
 	style = projectile_style
 	costume = skin
+	look = picture if ART.has(picture) else DEFAULT_LOOK.get(style, &"bolt")
 	_apply_style()
 	_dress()
 
@@ -113,10 +125,9 @@ func _apply_style() -> void:
 
 ## The hit area keeps its shape; only the picture is sized and tinted here.
 func _dress() -> void:
-	var look: Array = ART.get(style, ART[&"magic"])
-	var texture: Texture2D = look[0]
-	if costume > 0 and style != &"sword" and style != &"disc":
-		texture = PALE_BOLT
+	var texture: Texture2D = ART[look][0]
+	if costume > 0:
+		texture = PALE.get(look, texture)
 	art.texture = texture
-	art.scale = Vector2.ONE * (look[1] / texture.get_height()) / scale
+	art.scale = Vector2.ONE * (ART[look][1] / texture.get_height()) / scale
 	art.self_modulate = Color.WHITE.lerp(Wardrobe.ACCENTS[costume], COSTUME_TINT) if costume > 0 else Color.WHITE

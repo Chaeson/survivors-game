@@ -322,16 +322,16 @@ func _fire_at_nearest_enemy() -> void:
 func _basic_shot(aim: Vector2, style: StringName, power: int, charged: bool) -> void:
 	if hero == Traits.HUNTER and randf() < Traits.CRIT_CHANCE:
 		power *= Traits.CRIT_SCALE
-	var projectile = _shoot(aim, style, power, pierce)
+	var projectile = _shoot(aim, style, power, pierce, Roster.of(hero).fx)
 	projectile.hunter = upgrades.rank("hunter") > 0
 	if charged:
 		projectile.modulate = Color(2.8, 1.7, 0.7)
 
-func _shoot(aim: Vector2, style: StringName, power: int, through: int):
+func _shoot(aim: Vector2, style: StringName, power: int, through: int, picture: StringName = &""):
 	var projectile = projectile_scene.instantiate()
 	projectiles.add_child(projectile)
 	var reach := 42.0 if style == &"sword" else 22.0
-	projectile.setup(player.global_position + aim * reach, aim, power, through, style, profile.equipped_skin())
+	projectile.setup(player.global_position + aim * reach, aim, power, through, style, profile.equipped_skin(), picture)
 	projectile.returning_to = player
 	return projectile
 

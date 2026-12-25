@@ -155,6 +155,7 @@ func _roster_live() -> void:
 	var expected := [[30, 0.50, 1, 140], [14, 0.55, 1, 100], [9, 0.85, 3, 100], [17, 0.96, 1, 100], [46, 0.85, 1, 120], [10, 0.80, 2, 100]]
 	var weapons := [0, 1, 2, 3, 0, 3]
 	var same := true
+	var pictures := {}
 	for index in expected.size():
 		await begin(index, func(profile): profile.owned.warden = true; profile.owned.pilgrim = true; profile.owned.dancer = true)
 		var stats: Array = expected[index]
@@ -162,7 +163,10 @@ func _roster_live() -> void:
 		same = same and game.fire_interval == stats[1] and game.shot_count == stats[2] and game.player.max_health == stats[3]
 		same = same and game.player.weapon_type == weapons[index] and game.player.visual.modulate == Color.WHITE
 		same = same and game.player.visual.sheet_path.ends_with(Wardrobe.HEROES[index] + ".png")
+		game._basic_shot(Vector2.RIGHT, game.player.weapon_projectile_style(), 1, false)
+		pictures[game.projectiles.get_child(-1).art.texture] = true
 	check(same, "Each survivor starts with its own numbers, attack and sheet")
+	check(pictures.size() == Roster.SURVIVORS.size(), "No two survivors share an attack picture")
 	await begin(Traits.PILGRIM, func(profile): profile.owned.pilgrim = true)
 	check(is_equal_approx(Traits.zeal(100, 100), 1.0) and is_equal_approx(Traits.zeal(50, 100), 1.3) and is_equal_approx(Traits.zeal(0, 100), 1.6) and is_equal_approx(Traits.zeal(5, 0), 1.0), "The pilgrim hits harder the more health is lost")
 	var walk: float = game.player.move_speed
