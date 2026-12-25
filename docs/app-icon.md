@@ -1,11 +1,19 @@
 # 밤의 숲 아이콘
 
-[황혼의 추적자 기본 의상](../assets/sprites/player/survivors/warden.png)을 캐릭터 참고 자료로 사용했습니다. 달빛이 비치는 숲과 은빛 머리, 청록색 고리칼을 중심으로 구성했습니다.
+어둠 속에서 떠오르는 숲의 군주 얼굴을 화면 가득 채우고, 아래쪽에 빛나는 검을 든 작은 기사를 두었습니다. 청록색으로 빛나는 두 눈이 홈 화면 크기에서도 먼저 읽히도록 한 구성입니다.
 
-[배포용 원본](../assets/nightfall.png)은 Godot에서 내보낸 1024×1024 불투명 PNG입니다. iOS용 아이콘과 프로젝트의 공통 아이콘에 같은 리소스를 지정합니다. 생성한 고해상도 원본은 이 Mac의 `build/launch/forest-icon-source.png`에 있습니다.
+[배포용 원본](../assets/nightfall.png)은 1024×1024 불투명 PNG입니다. SpriteCook에서 512×512 픽셀 그림으로 생성한 뒤 보간 없이 2배로 키웠습니다. iOS용 아이콘과 프로젝트의 공통 아이콘에 같은 리소스를 지정합니다.
+
+SpriteCook 에셋 ID는 `3b5498f9-509c-4e66-a83e-94608e8980de`이고, 모델은 `gemini-nano-banana-2.1`입니다.
 
 ## 제작 요청
 
 ```text
-Create the final SQUARE full-bleed app icon artwork for an original Korean dark fantasy pixel-action mobile game, Nightfall Survivors. The attached sprite sheet is ONLY the character reference for the silver-haired elf huntress and her weapon. Draw one new close-up portrait, NOT a sprite sheet. A sophisticated, beautifully art-directed small-format RPG icon that reads instantly on the iPhone home screen. A single fierce adult woman in dramatic right-facing three-quarter view, her vivid turquoise eye and brow near the upper right third and determined angular face strongly lit in warm peach/gold, short swept-back moon-silver hair in large pointed stylized clusters, a visible long pointed elf ear toward the left. Rich teal high scarf around her jaw with a tuft of ivory fur, bronze armor. ONE luminous cyan crescent edge of her ancient thick gold-trimmed sharpened throwing ring sweeps diagonally across the lower right foreground from the bottom edge to the right edge, framing the face, like in the game. Behind her, a bold pale amber moon in deep midnight-blue and petrol-teal night sky, jagged dark silhouettes of a haunted pine forest around the outer edges. Very few small glowing motes. Graphic storytelling through strong connected masses, dramatic warm/cool separation, high-value silver hair against near-black pines, bright edge light and deep dark outlines. Exquisite premium hand-pixelled 16-bit fantasy key art with modern polish, clearly intentional sharp chunky stepped pixel clusters and controlled palette. Keep forms clean and iconic even at 60px. Her face and silver hair fill 80 percent of the square. Leave breathing room at the corners. Absolutely no lettering, numbers, logos, borders, panels, inset frame, round corners, decorative outline around square, transparency, mockup, extra characters, collage, grid or UI. The illustration covers the entire square edge to edge with opaque color, all four square corners completely filled.
+Square mobile game app icon. Close-up of a terrifying ancient forest beast's face emerging from darkness: antlers of twisted branches, bark-like skin, two huge glowing cyan eyes, open jaws with faint mist. In the lower foreground, very small, the back of a cloaked knight raising a glowing sword toward it. Dark teal and black with bright cyan glow accents, dramatic rim light, bold readable shapes, no text, no letters, no border.
 ```
+
+theme: `dark fantasy night forest`, style: `detailed 16-bit pixel art, rich shading`, 배경 포함, 자동 자르기 끔.
+
+## 이전 아이콘
+
+빌드 7까지는 은빛 머리 엘프 사냥꾼의 초상을 썼습니다. 게임 속 생존자를 새로 그린 뒤로 같은 인물이 게임에 없어서 교체했습니다.
