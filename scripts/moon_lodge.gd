@@ -5,6 +5,7 @@ const Profile = preload("res://scripts/moon_profile.gd")
 const Modes = preload("res://scripts/run_modes.gd")
 const Stages = preload("res://scripts/stages.gd")
 const Phases = preload("res://scripts/moon_phases.gd")
+const Vows = preload("res://scripts/vows.gd")
 const Roster = preload("res://scripts/roster.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const OutfitPreview = preload("res://scripts/outfit_preview.gd")
@@ -178,6 +179,9 @@ func lobby() -> void:
 	var brief: String = "새벽까지 %d분을 버티세요" % Modes.minutes(night) if profile.stage == Stages.FOREST else field.note
 	if profile.tier > 0:
 		brief = "%s  ·  %s" % [phase.title, phase.note]
+	var vow: Dictionary = Vows.of(profile.vow)
+	if profile.vow > 0:
+		brief = vow.note
 	box.add_child(UI.label(brief, 18))
 	var lengths := _row(box, 8)
 	for i in Modes.MODES.size():
@@ -186,6 +190,9 @@ func lobby() -> void:
 	var moon := _button(lengths, "Tier", phase.title + "  ›", _next_tier, 52, profile.tier > 0)
 	moon.add_theme_font_size_override("font_size", 17)
 	moon.accessibility_name = "난이도 " + phase.title
+	var oath := _button(lengths, "Vow", vow.short + "  ›", _next_vow, 52, profile.vow > 0)
+	oath.add_theme_font_size_override("font_size", 17)
+	oath.accessibility_name = "맹세 " + vow.title
 	var stats := _row(box)
 	var section := UI.label("생존자 선택", 17, UI.GOLD)
 	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -221,6 +228,12 @@ func lobby() -> void:
 	_tabs()
 	var status: String = "%s   ·   %s" % [Profile.SKINS[profile.equipped_skin()], "쌍월의 칼날 장착" if profile.orbit else "기본 무기"]
 	box.add_child(UI.label(profile.error if not profile.error.is_empty() else status, 16, UI.MUTED))
+
+
+func _next_vow() -> void:
+	if profile.equip("vow", (profile.vow + 1) % (Vows.LAST + 1)):
+		hud.cue(&"confirm")
+	lobby()
 
 
 ## Cycles through the difficulties opened so far.

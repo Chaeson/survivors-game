@@ -2,6 +2,7 @@ extends Node2D
 
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
+const Vows = preload("res://scripts/vows.gd")
 const Orbit = preload("res://scripts/orbit_blades.gd")
 const FootTrail = preload("res://scripts/foot_trail.gd")
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
@@ -22,6 +23,7 @@ const FieldDrops = preload("res://scripts/field_drops.gd")
 ## Every third chest holds three rewards instead of one.
 const RICH_CHEST_EVERY := 3
 const RICH_CHEST_REWARDS := 3
+const FATE_BANNER := 2.0
 const MOON_SPEED := 1.1
 const MAX_ENEMIES := 140
 const MIN_NEW_WAVE_ENEMIES := 3
@@ -394,9 +396,28 @@ func _on_player_hurt() -> void:
 
 func _on_player_leveled_up(level: int) -> void:
 	sound.play(&"level_up")
+	match profile.vow:
+		Vows.BARE:
+			return
+		Vows.FATE:
+			_take_random_upgrade()
+			return
 	pending_levels.append(level)
 	if state == "playing":
 		_show_next_upgrade()
+
+
+## The night of fate: a level-up hands over one of the cards it would have offered.
+func _take_random_upgrade() -> void:
+	upgrades.draw()
+	if upgrades.choices.is_empty():
+		return
+	var id: String = upgrades.choices.pick_random()
+	if not upgrades.acquire(id):
+		return
+	hud.banner_label.text = "%s 획득" % RunUpgrades.CARDS[id].title
+	banner_time = FATE_BANNER
+	_apply_upgrade(id)
 
 func _show_next_upgrade() -> void:
 	state = "upgrade"
@@ -469,6 +490,7 @@ func _open_chest() -> void:
 	joystick.enabled = false
 	get_tree().paused = true
 	var count := RICH_CHEST_REWARDS if chests_opened % RICH_CHEST_EVERY == 0 else 1
+	count = maxi(count, int(Vows.of(profile.vow).chest_cards))
 	var rewards := upgrades.open_chest(count)
 	for id in rewards:
 		_apply_upgrade(id)

@@ -39,6 +39,10 @@ func _start() -> void:
 	if "--eclipse" in OS.get_cmdline_user_args():
 		game.profile.tiers_open = 3
 		game.profile.tier = 3
+	# `--fate` / `--bare` play under a vow.
+	for index in [1, 2]:
+		if ["", "--fate", "--bare"][index] in OS.get_cmdline_user_args():
+			game.profile.vow = index
 	game.hud._choose(3 if chapel else 2)
 	Engine.max_fps = 0
 	process_frame.connect(_tick)
@@ -92,18 +96,25 @@ func _tick() -> void:
 	if game.state == "chest":
 		game._close_chest()
 	if game.state == "playing":
-		game.player.invulnerable_time = 10.0
+		# `--mortal`: take damage, to see how long a simple player lasts.
+		if not "--mortal" in OS.get_cmdline_user_args():
+			game.player.invulnerable_time = 10.0
 		# Default: run in a wide circle, which outruns most enemies (a floor for kills).
 		# `--hold`: stand and fight with enemies converging (a ceiling for kills).
 		var holding := "--hold" in OS.get_cmdline_user_args()
 		game.joystick.direction = Vector2.ZERO if holding else Vector2.RIGHT.rotated(game.elapsed * 0.14)
+		# `--loot`: walk to a boss chest as soon as one lies on the ground.
+		if "--loot" in OS.get_cmdline_user_args():
+			for drop in game.drops.get_children():
+				if drop.kind == &"chest":
+					game.joystick.direction = game.player.global_position.direction_to(drop.global_position)
 	peak_enemies = maxi(peak_enemies, game.enemies.get_child_count())
 	peak_pickups = maxi(peak_pickups, game.pickups.get_child_count())
 	if frames % 3600 == 0:
-		print("SOAK %.1fs, %d kills, level %d" % [game.elapsed, game.kills, game.player.level])
+		print("SOAK %.1fs, %d kills, level %d, health %d/%d" % [game.elapsed, game.kills, game.player.level, game.player.health, game.player.max_health])
 	if game.game_over:
 		print("SOAK COMPLETE: %.1fs, %d kills, level %d, peak enemies %d, peak pickups %d" % [game.elapsed, game.kills, game.player.level, peak_enemies, peak_pickups])
-		print("SOAK CHESTS: %d opened" % game.chests_opened)
+		print("SOAK CHESTS: %d opened, %d bosses killed" % [game.chests_opened, game.boss_kills])
 		print("SOAK BUILD: ", game.upgrades.summary())
 		print("SOAK MONSTERS: %d distinct forms, %d boss spawns" % [seen_forms.size(), boss_spawns])
 		var within_limits: bool = peak_enemies <= game.MAX_ENEMIES and peak_pickups <= game.MAX_PICKUPS

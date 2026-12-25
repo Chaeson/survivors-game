@@ -4,6 +4,7 @@ const Modes = preload("res://scripts/run_modes.gd")
 const Stages = preload("res://scripts/stages.gd")
 const Phases = preload("res://scripts/moon_phases.gd")
 const Chronicle = preload("res://scripts/chronicle.gd")
+const Vows = preload("res://scripts/vows.gd")
 const PATH := "user://moon_profile.cfg"
 const LEGACY := "user://survival_record.cfg"
 const UPGRADES := {
@@ -49,6 +50,8 @@ var chapel: bool:
 ## Selected difficulty and the hardest one opened so far (indexes into Phases.PHASES).
 var tier := 0
 var tiers_open := 0
+## Selected vow, an index into Vows.VOWS. Every vow is open from the start.
+var vow := 0
 var orbit := false
 var chapel_won := false
 var serial := 0
@@ -90,6 +93,7 @@ func _apply(data: Dictionary) -> void:
 		stage = Stages.FOREST
 	tiers_open = clampi(int(data.get("tiers_open", 0)), 0, Phases.LAST)
 	tier = clampi(int(data.get("tier", 0)), 0, tiers_open)
+	vow = clampi(int(data.get("vow", 0)), 0, Vows.LAST)
 	orbit = owned.orbit and data.get("orbit", false)
 	chapel_won = owned.chapel and data.get("chapel_won", false) == true
 	serial = maxi(0, int(data.get("serial", 0)))
@@ -98,7 +102,7 @@ func _apply(data: Dictionary) -> void:
 
 func _snapshot() -> Dictionary:
 	return {"shards": shards, "best": best, "long_best": long_best, "long": long, "ranks": ranks.duplicate(), "owned": owned.duplicate(),
-		"skin": skin, "stage": stage, "chapel": chapel, "tier": tier, "tiers_open": tiers_open, "orbit": orbit, "chapel_won": chapel_won, "serial": serial,
+		"skin": skin, "stage": stage, "chapel": chapel, "tier": tier, "tiers_open": tiers_open, "vow": vow, "orbit": orbit, "chapel_won": chapel_won, "serial": serial,
 		"chronicle": chronicle.to_dict()}
 
 
@@ -183,6 +187,8 @@ func equip(key: String, index := 0) -> bool:
 		stage = index
 	elif key == "tier" and index >= 0 and index <= tiers_open:
 		tier = index
+	elif key == "vow" and index >= 0 and index <= Vows.LAST:
+		vow = index
 	elif key == "long":
 		long = not long
 	elif key == "orbit" and owned.orbit:
@@ -222,14 +228,15 @@ func settle(seconds: float, kills: int, won: bool, run := {}) -> int:
 	else:
 		best = maxf(best, reached)
 	var gain := floori(seconds / 3.0) + floori(kills / 3.0) + (int(night.win_bonus) if won else 0)
-	gain += floori(gain * (float(Stages.of(stage).bonus) + float(Phases.of(tier).bonus) + GREED * ranks.greed))
+	gain += floori(gain * (float(Stages.of(stage).bonus) + float(Phases.of(tier).bonus) + float(Vows.of(vow).bonus)
+		+ GREED * ranks.greed))
 	if chapel:
 		chapel_won = chapel_won or won
 	if won:
 		tiers_open = maxi(tiers_open, mini(tier + 1, Phases.LAST))
 	var waiting := chronicle.ready().size()
 	var entry: Dictionary = run.duplicate()
-	entry.merge({"seconds": seconds, "kills": kills, "won": won, "stage": stage, "tier": tier, "long": long}, true)
+	entry.merge({"seconds": seconds, "kills": kills, "won": won, "stage": stage, "tier": tier, "long": long, "vow": vow}, true)
 	chronicle.record(entry)
 	shards += gain
 	serial += 1

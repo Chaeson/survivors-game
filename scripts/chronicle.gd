@@ -5,9 +5,10 @@ const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const Stages = preload("res://scripts/stages.gd")
 const Phases = preload("res://scripts/moon_phases.gd")
 const Roster = preload("res://scripts/roster.gd")
+const Vows = preload("res://scripts/vows.gd")
 
 ## Sums grow with every run; peaks keep the best single run.
-const SUMS := ["runs", "wins", "kills", "bosses", "chests", "seconds", "long_wins"]
+const SUMS := ["runs", "wins", "kills", "bosses", "chests", "seconds", "long_wins", "fate_wins", "bare_wins"]
 const PEAKS := ["top_level", "top_kills", "top_tier"]
 const LIMIT := 2000000000
 ## `stat` is a total above or one of the derived values in value().
@@ -31,6 +32,8 @@ const FEATS := [
 	{"key": "stages", "title": "네 개의 밤", "body": "모든 전장에서 새벽 맞이", "stat": "stages_won", "goal": 4, "reward": 100},
 	{"key": "tier_1", "title": "반달을 넘어", "body": "반달 난이도에서 새벽 맞이", "stat": "top_tier", "goal": 2, "reward": 40},
 	{"key": "tier_3", "title": "월식의 정복자", "body": "월식 난이도에서 새벽 맞이", "stat": "top_tier", "goal": 4, "reward": 150},
+	{"key": "fate", "title": "운명을 받아들인 자", "body": "운명의 밤으로 새벽 맞이", "stat": "fate_wins", "goal": 1, "reward": 60},
+	{"key": "bare", "title": "맨손의 생존자", "body": "맨손의 밤으로 새벽 맞이", "stat": "bare_wins", "goal": 1, "reward": 150},
 	{"key": "heroes", "title": "여섯 개의 발자국", "body": "모든 생존자로 새벽 맞이", "stat": "heroes_won", "goal": 6, "reward": 120},
 	{"key": "codex", "title": "숲의 기록자", "body": "모든 몬스터와 조우", "stat": "seen", "goal": 24, "reward": 80},
 ]
@@ -68,6 +71,8 @@ func record(run: Dictionary) -> void:
 	_add("runs", 1)
 	_add("wins", int(won))
 	_add("long_wins", int(won and run.get("long", false) == true))
+	_add("fate_wins", int(won and int(run.get("vow", 0)) == Vows.FATE))
+	_add("bare_wins", int(won and int(run.get("vow", 0)) == Vows.BARE))
 	_add("kills", int(run.get("kills", 0)))
 	_add("bosses", int(run.get("bosses", 0)))
 	_add("chests", int(run.get("chests", 0)))
