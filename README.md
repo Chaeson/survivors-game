@@ -122,6 +122,12 @@ godot --headless --path . --fixed-fps 60 --script tests/run_upgrades.gd
 # 설정 저장, 모든 음원 파일, 사건별 효과음과 설정 화면을 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/audio.gd
 
+# 첫 밤 안내의 순서와 한 번만 나오는지를 검증합니다.
+godot --headless --path . --fixed-fps 60 --script tests/first_night.gd
+
+# 모든 화면을 영어로 돌며 번역이 빠진 문장과 넘치는 화면을 찾습니다.
+godot --headless --path . --fixed-fps 60 --script tests/english.gd
+
 # 맹세별 레벨업 규칙, 달 조각 보너스, 로비 버튼을 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/vows.gd
 

@@ -9,6 +9,8 @@ const RunUpgrades = preload("res://scripts/run_upgrades.gd")
 const Chronicle = preload("res://scripts/chronicle.gd")
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const Stage = preload("res://scenes/main.tscn")
+## A screen whose content reaches the edge has been pushed wider than it should be.
+const SIDE_MARGIN := 12
 var passed := 0
 var failed := 0
 var game
@@ -43,7 +45,7 @@ func scan(label: String) -> void:
 	if is_instance_valid(hud.overlay) and hud.overlay.is_visible_in_tree():
 		var box: Rect2 = hud.overlay_box.get_global_rect()
 		var screen := root.get_visible_rect()
-		check(box.position.y >= 0 and box.end.x <= screen.end.x + 1 and box.end.y <= screen.end.y + 1, "Fits in English: " + label)
+		check(box.position.y >= 0 and box.end.x <= screen.end.x - SIDE_MARGIN and box.end.y <= screen.end.y + 1, "Fits in English: " + label)
 	if "--screenshots" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://build/screenshots/en-%s.png" % label)

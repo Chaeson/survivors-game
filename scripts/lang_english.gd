@@ -4,8 +4,8 @@ extends RefCounted
 
 const LINES := {
 	"%s     /     해금   ·   %d개": "%s     /     Unlock   ·   %d",
-	"짧은 밤  ·  %d분": "Short  ·  %dm",
-	"긴 밤  ·  %d분": "Long  ·  %dm",
+	"짧은 밤  ·  %d분": "Short %dm",
+	"긴 밤  ·  %d분": "Long %dm",
 	"진동": "Haptics",
 	"화면 흔들림": "Screen shake",
 	"능력을 하나 고르세요": "Choose one",
