@@ -52,6 +52,8 @@ var tier := 0
 var tiers_open := 0
 ## Selected vow, an index into Vows.VOWS. Every vow is open from the start.
 var vow := 0
+## True once the first-night coaching has been seen to the end.
+var tutored := false
 var orbit := false
 var chapel_won := false
 var serial := 0
@@ -94,6 +96,7 @@ func _apply(data: Dictionary) -> void:
 	tiers_open = clampi(int(data.get("tiers_open", 0)), 0, Phases.LAST)
 	tier = clampi(int(data.get("tier", 0)), 0, tiers_open)
 	vow = clampi(int(data.get("vow", 0)), 0, Vows.LAST)
+	tutored = data.get("tutored", false) == true
 	orbit = owned.orbit and data.get("orbit", false)
 	chapel_won = owned.chapel and data.get("chapel_won", false) == true
 	serial = maxi(0, int(data.get("serial", 0)))
@@ -102,7 +105,7 @@ func _apply(data: Dictionary) -> void:
 
 func _snapshot() -> Dictionary:
 	return {"shards": shards, "best": best, "long_best": long_best, "long": long, "ranks": ranks.duplicate(), "owned": owned.duplicate(),
-		"skin": skin, "stage": stage, "chapel": chapel, "tier": tier, "tiers_open": tiers_open, "vow": vow, "orbit": orbit, "chapel_won": chapel_won, "serial": serial,
+		"skin": skin, "stage": stage, "chapel": chapel, "tier": tier, "tiers_open": tiers_open, "vow": vow, "tutored": tutored, "orbit": orbit, "chapel_won": chapel_won, "serial": serial,
 		"chronicle": chronicle.to_dict()}
 
 

@@ -10,6 +10,7 @@ const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const SAFE = preload("res://scripts/safe_area.gd")
 const Roster = preload("res://scripts/roster.gd")
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
+const COACH_SIZE := 20
 const Emblem = preload("res://scripts/upgrade_emblem.gd")
 const VOLUME_STEP := 0.1
 var profile
@@ -335,10 +336,12 @@ func show_blood_moon() -> void:
 	banner_label.text = "붉은 달이 떠오릅니다"
 
 
-func update_hint(seconds: float, warning: String) -> void:
+func update_hint(seconds: float, warning: String, coaching := "") -> void:
 	var message := warning
 	if message.is_empty():
-		if blood_moon:
+		if not coaching.is_empty():
+			message = coaching
+		elif blood_moon:
 			message = "붉은 달  ·  적 이동 속도 10% 증가"
 		elif seconds >= 60.0:
 			message = "보라색 정예 몬스터  ·  경험치 3배"
@@ -346,7 +349,9 @@ func update_hint(seconds: float, warning: String) -> void:
 			message = "화면을 드래그해 이동  ·  공격은 자동"
 	if hint.text != message:
 		hint.text = message
-		hint.add_theme_color_override("font_color", UI.MUTED if warning.is_empty() else Color("ffda99"))
+		var plain := warning.is_empty() and coaching.is_empty()
+		hint.add_theme_color_override("font_color", UI.MUTED if plain else Color("ffda99"))
+		hint.add_theme_font_size_override("font_size", 17 if coaching.is_empty() or not warning.is_empty() else COACH_SIZE)
 
 
 func update_run(seconds: float, kills: int, wave: int) -> void:

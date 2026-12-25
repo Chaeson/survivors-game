@@ -3,6 +3,7 @@ extends Node2D
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
 const Vows = preload("res://scripts/vows.gd")
+const FirstNight = preload("res://scripts/first_night.gd")
 const Orbit = preload("res://scripts/orbit_blades.gd")
 const FootTrail = preload("res://scripts/foot_trail.gd")
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
@@ -75,6 +76,8 @@ var settings := Settings.new()
 var drops := FieldDrops.new()
 var hero := 0
 var chests_opened := 0
+## Coaching lines for a first night; null once the player has seen them.
+var coach: FirstNight
 var boss_kills := 0
 ## Monster forms that appeared this run, for the codex.
 var forms_met := {}
@@ -157,7 +160,10 @@ func _process(delta: float) -> void:
 	if spells.take_burst():
 		_fire_burst()
 	hud.update_run(elapsed, kills, _enemy_level())
-	hud.update_hint(Modes.pace(mode, elapsed), threats.warning())
+	if coach != null and coach.tick(delta, player.global_position, kills, player.level):
+		profile.tutored = true
+		coach = null
+	hud.update_hint(Modes.pace(mode, elapsed), threats.warning(), "" if coach == null else coach.line())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -174,6 +180,7 @@ func _notification(what: int) -> void:
 			pause_game()
 
 func _select_character(selected_weapon_type: int) -> void:
+	coach = null if profile.tutored else FirstNight.new()
 	if state != "menu" or selected_weapon_type < 0 or selected_weapon_type >= Roster.SURVIVORS.size():
 		return
 	var survivor: Dictionary = Roster.of(selected_weapon_type)
