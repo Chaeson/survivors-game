@@ -1,7 +1,19 @@
 extends Node2D
-## Run-only area spells. The World pauses their cooldowns and animations together.
+## Run-only weapons and reactive powers. The World pauses their cooldowns and animations together.
+## Levels and numbers come from weapon_book.gd through the run's upgrades.
 
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
+const Patch = preload("res://scripts/weapons/thorn_patch.gd")
+const Meteor = preload("res://scripts/weapons/meteor.gd")
+const Wisp = preload("res://scripts/weapons/wisp.gd")
+const Lance = preload("res://scripts/weapons/lance.gd")
+## Weapons that fire on their own cooldown, in casting order.
+const TIMED := ["aura", "chain", "bramble", "meteor", "wisp", "lance"]
+## Wait this long before trying again when a weapon found nothing to hit.
+const RETRY := 0.25
+const BRAMBLE_RANGE := 340.0
+const METEOR_RANGE := 430.0
+const AURA := Color("a9d1ad")
 const ICE := Color("87ddff")
 const BOLT := Color("b6a0ff")
 const THORNS := Color("ff9d80")
@@ -11,7 +23,7 @@ signal cast(id: StringName)
 @onready var player = %Player
 @onready var enemies: Node2D = %Enemies
 
-var chain_time := 0.0
+var timers := {}
 var frost_time := 0.0
 var feast_kills := 0
 var collected_gems := 0
@@ -24,10 +36,13 @@ func _ready() -> void:
 
 
 func tick(delta: float) -> void:
-	if upgrades.rank("chain"):
-		chain_time -= delta
-		if chain_time <= 0:
-			chain_time = 3.0 if chain_lightning() else 0.25
+	for id in TIMED:
+		if upgrades.rank(id) == 0:
+			continue
+		timers[id] = float(timers.get(id, 0.0)) - delta
+		if timers[id] <= 0.0:
+			var fired: bool = call("_cast_" + id)
+			timers[id] = float(upgrades.weapon_stat(id, "cooldown")) if fired else RETRY
 	if upgrades.rank("frost"):
 		frost_time -= delta
 		if frost_time <= 0:
@@ -92,11 +107,107 @@ func ring(radius: float, color: Color) -> void:
 	animation.tween_callback(arc.queue_free)
 
 
+func _living(reach: float) -> Array[Node2D]:
+	var found: Array[Node2D] = []
+	for enemy in enemies.get_children():
+		if enemy.dead or enemy.is_queued_for_deletion():
+			continue
+		if player.global_position.distance_squared_to(enemy.global_position) <= reach * reach:
+			found.append(enemy)
+	return found
+
+
+func _cast_aura() -> bool:
+	pulse(upgrades.weapon_stat("aura", "radius"), upgrades.weapon_stat("aura", "damage"), AURA)
+	return true
+
+
+func _cast_chain() -> bool:
+	return chain_lightning()
+
+
+func _cast_bramble() -> bool:
+	var targets := _living(BRAMBLE_RANGE)
+	targets.shuffle()
+	var count: int = mini(upgrades.weapon_stat("bramble", "count"), targets.size())
+	for i in count:
+		var patch := Patch.new()
+		add_child(patch)
+		patch.setup(enemies, targets[i].global_position, upgrades.weapon_stat("bramble", "radius"),
+			upgrades.weapon_stat("bramble", "damage"), upgrades.weapon_stat("bramble", "chill") > 0)
+	if count > 0:
+		cast.emit(&"bramble")
+	return count > 0
+
+
+func _cast_meteor() -> bool:
+	var targets := _living(METEOR_RANGE)
+	targets.shuffle()
+	var count: int = mini(upgrades.weapon_stat("meteor", "count"), targets.size())
+	for i in count:
+		var star := Meteor.new()
+		add_child(star)
+		star.setup(enemies, targets[i].global_position, upgrades.weapon_stat("meteor", "radius"),
+			upgrades.weapon_stat("meteor", "damage"))
+		if i == 0:
+			star.landed.connect(func(): cast.emit(&"meteor"))
+	return count > 0
+
+
+func _cast_wisp() -> bool:
+	if _living(INF).is_empty():
+		return false
+	var count: int = upgrades.weapon_stat("wisp", "count")
+	var start := randf() * TAU
+	for i in count:
+		var light := Wisp.new()
+		add_child(light)
+		light.setup(enemies, player.global_position, upgrades.weapon_stat("wisp", "damage"),
+			Vector2.RIGHT.rotated(start + i * TAU / count))
+	cast.emit(&"wisp")
+	return true
+
+
+func _cast_lance() -> bool:
+	var nearest: Node2D
+	var best := INF
+	for enemy in _living(INF):
+		var distance: float = player.global_position.distance_squared_to(enemy.global_position)
+		if distance < best:
+			nearest = enemy
+			best = distance
+	if nearest == null:
+		return false
+	var aim: Vector2 = player.global_position.direction_to(nearest.global_position)
+	if aim.is_zero_approx():
+		aim = Vector2.RIGHT
+	for i in int(upgrades.weapon_stat("lance", "count")):
+		var spear := Lance.new()
+		add_child(spear)
+		spear.setup(enemies, player.global_position, aim * (1 if i == 0 else -1),
+			upgrades.weapon_stat("lance", "damage"), upgrades.weapon_stat("lance", "width"))
+	cast.emit(&"lance")
+	return true
+
+
+## True once enough gems are banked for a volley of stars. The game fires them,
+## because projectiles must be added outside the gem's collision callback.
+func take_burst() -> bool:
+	if upgrades.rank("burst") == 0:
+		return false
+	var cost: int = upgrades.weapon_stat("burst", "gems")
+	if collected_gems < cost:
+		return false
+	collected_gems -= cost
+	return true
+
+
 func chain_lightning() -> bool:
 	var point: Vector2 = player.global_position
 	var struck: Array[Node2D] = []
 	var targets := enemies.get_children()
-	for jump in 3:
+	var power: int = upgrades.weapon_stat("chain", "damage")
+	for jump in int(upgrades.weapon_stat("chain", "jumps")):
 		var best := 360.0 if jump == 0 else 185.0
 		var nearest: Node2D
 		for enemy in targets:
@@ -111,7 +222,7 @@ func chain_lightning() -> bool:
 		struck.append(nearest)
 		_bolt(point, nearest.global_position)
 		point = nearest.global_position
-		nearest.take_damage(24)
+		nearest.take_damage(power)
 	if not struck.is_empty():
 		cast.emit(&"chain")
 	return not struck.is_empty()

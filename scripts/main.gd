@@ -58,8 +58,6 @@ var best_time := 0.0
 var pending_levels: Array[int] = []
 var state := "menu"
 var banner_time := 0.0
-var aura_level := 0
-var aura_timer := 0.0
 var blood_moon := false
 var profile := Profile.new()
 var settings := Settings.new()
@@ -109,7 +107,6 @@ func _process(delta: float) -> void:
 		return
 	spawn_timer -= delta
 	shoot_timer -= delta
-	aura_timer -= delta
 	banner_time -= delta
 	if banner_time <= 0.0:
 		hud.banner_label.text = ""
@@ -129,17 +126,10 @@ func _process(delta: float) -> void:
 	if shoot_timer <= 0.0:
 		_fire_at_nearest_enemy()
 		shoot_timer = fire_interval
-	if aura_level > 0 and aura_timer <= 0.0:
-		_fire_aura()
-		aura_timer = 1.3
 	spells.tick(delta)
 	# Add projectile physics bodies outside gem collision callbacks.
-	if spells.collected_gems >= 8:
-		spells.collected_gems -= 8
-		sound.play(&"burst")
-		for i in 8:
-			var star = _shoot(Vector2.RIGHT.rotated(i * TAU / 8.0), &"magic", 16, 0)
-			star.modulate = Color("98faff")
+	if spells.take_burst():
+		_fire_burst()
 	hud.update_run(elapsed, kills, _enemy_level())
 	hud.update_hint(elapsed, threats.warning())
 
@@ -323,8 +313,13 @@ func _shoot(aim: Vector2, style: StringName, power: int, through: int):
 	projectile.returning_to = player
 	return projectile
 
-func _fire_aura() -> void:
-	spells.pulse(95.0 + aura_level * 15.0, 8 + aura_level * 5, Color("a9d1ad"))
+func _fire_burst() -> void:
+	sound.play(&"burst")
+	var count: int = upgrades.weapon_stat("burst", "count")
+	for i in count:
+		var star = _shoot(Vector2.RIGHT.rotated(i * TAU / count), &"magic",
+			upgrades.weapon_stat("burst", "damage"), upgrades.weapon_stat("burst", "pierce"))
+		star.modulate = Color("98faff")
 
 func _on_enemy_struck(amount: int, enemy: Node2D) -> void:
 	if not enemy.dead:
@@ -381,12 +376,16 @@ func _show_next_upgrade() -> void:
 func _on_upgrade_selected(upgrade_id: String) -> void:
 	if state != "upgrade" or not upgrades.acquire(upgrade_id):
 		return
-	sound.play(&"card")
+	var evolving: bool = RunUpgrades.CARDS[upgrade_id].kind == RunUpgrades.EVOLVE
+	sound.play(&"evolve" if evolving else &"card")
+	if evolving:
+		fx.shake(SHAKE_BIG_KILL)
+		hud.banner_label.text = "%s 진화" % RunUpgrades.CARDS[upgrade_id].title
+		banner_time = 3.0
 	match upgrade_id:
 		"damage": damage += 6
 		"fire_rate": fire_interval = maxf(0.18, fire_interval * 0.84)
 		"pierce": pierce += 1
-		"aura": aura_level += 1
 		_: player.apply_upgrade(upgrade_id)
 	if not pending_levels.is_empty():
 		_show_next_upgrade()

@@ -110,7 +110,7 @@ func _run() -> void:
 	game.upgrade_panel._select("aura")
 	game.upgrade_panel._select("pierce")
 	_check(game.state == "playing" and not paused, "Last upgrade resumes combat")
-	_check(game.damage == 20 and game.aura_level == 1 and game.pierce == 1, "Selected upgrades apply to the run")
+	_check(game.damage == 20 and game.upgrades.rank("aura") == 1 and game.pierce == 1, "Selected upgrades apply to the run")
 
 	game.player.invulnerable_time = 0.0
 	game.player.take_damage(10)
@@ -136,7 +136,7 @@ func _run() -> void:
 		game._spawn_enemy(1, false)
 	_check(game.enemies.get_child_count() == game.MAX_ENEMIES, "Enemy population is capped")
 	await process_frame
-	game._fire_aura()
+	game.spells._cast_aura()
 	await _snapshot("02-combat")
 	game.elapsed = 299.9
 	game._process(0.2)

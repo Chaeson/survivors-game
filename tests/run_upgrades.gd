@@ -40,12 +40,16 @@ func _draft_rules() -> void:
 		var attacks := 0
 		for id in draft.choices:
 			seen[id] = true
-			if RunUpgrades.CARDS[id].kind in [RunUpgrades.WEAPON, RunUpgrades.MAGIC]:
+			if RunUpgrades.CARDS[id].kind in RunUpgrades.ATTACK_KINDS:
 				attacks += 1
 		mixed = mixed and draft.choices.size() == 3 and attacks >= 1 and attacks <= 2
 		mixed = mixed and draft.choices[0] != draft.choices[1] and draft.choices[1] != draft.choices[2] and draft.choices[0] != draft.choices[2]
 	check(mixed, "Every draft offers three different cards with attack and support mixed")
-	check(seen.size() == RunUpgrades.CARDS.size(), "Forty drafts surface every card")
+	var evolutions := 0
+	for id in RunUpgrades.CARDS:
+		if RunUpgrades.CARDS[id].kind == RunUpgrades.EVOLVE:
+			evolutions += 1
+	check(seen.size() == RunUpgrades.CARDS.size() - evolutions, "Forty drafts surface every card except unearned evolutions")
 
 	check(draft.acquire("ward") and not draft.available("ward") and not draft.acquire("ward"), "Unique powers are taken once")
 	for i in 5:

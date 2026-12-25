@@ -6,7 +6,7 @@ Godot 4.7 기반의 세로 화면 생존 액션 게임입니다. 기존 `vampire
 
 - 처음에는 검의 수호자, 별빛 사냥꾼, 달의 마도사를 선택할 수 있습니다. 상점에서 황혼의 추적자를 해금하면 돌아오는 원형 칼날을 쓸 수 있습니다.
 - 화면 아래쪽을 누른 채 드래그하면 이동하며, 가까운 적을 자동 공격합니다.
-- 적이 떨어뜨린 푸른 경험치를 모으면 3개 선택지 중 하나로 성장합니다.
+- 적이 떨어뜨린 푸른 경험치를 모으면 3개 선택지 중 하나로 성장합니다. 생존자의 기본 공격 외에 무기를 3개까지 더 들 수 있고, 무기는 5레벨까지 오른 뒤 짝이 되는 능력을 갖추면 진화합니다. [무기와 진화 표](docs/progression.md#전투-중-무기와-진화)
 - 30초마다 적 레벨이 오릅니다. 숲의 10개 웨이브는 각기 다른 몬스터의 외형과 이동 모션을 사용합니다.
 - 45초부터 1분마다 보스가 출현합니다. 초반에는 가시숲의 군주, 후반에는 월식의 군주가 등장하며 5분을 버티면 승리합니다.
 - 달빛 숲의 나무, 돌기둥과 석등은 자유롭게 통과할 수 있습니다.
@@ -122,6 +122,9 @@ godot --headless --path . --fixed-fps 60 --script tests/audio.gd
 # 데미지 숫자, 처치 파티클, 화면 흔들림과 피격 플래시를 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/battle_fx.gd
 
+# 무기 슬롯과 레벨, 신규 무기 4종과 진화 7종을 검증합니다.
+godot --headless --path . --fixed-fps 60 --script tests/arsenal.gd
+
 # 기본 의상을 포함해 16종의 동작, 윤곽선과 전투 판정을 비교합니다.
 godot --headless --path . --script tests/wardrobe.gd
 godot --path . --resolution 1120x1176 --script tests/wardrobe.gd -- --screenshots
@@ -145,7 +148,7 @@ godot --headless --path . --fixed-fps 60 --script tests/soak.gd -- --chapel
 - [폐허의 성당과 황혼의 추적자 제작 기록](docs/chapel-art.md)
 - [기본 의상 외 12벌의 캐릭터별 원본과 생성 요청](docs/wardrobe-art.md)
 - `scripts/moon_lodge.gd`와 `scripts/moon_profile.gd`가 로비와 저장을 담당합니다.
-- `scripts/sound.gd`가 배경음악과 효과음을, `scripts/game_settings.gd`가 음량, 진동과 화면 흔들림 설정을 담당합니다. `scripts/battle_fx.gd`는 데미지 숫자, 처치 파티클, 화면 흔들림과 피격 플래시를 그립니다. `scripts/run_upgrades.gd`와 `scripts/moon_spells.gd`는 전투 중 업그레이드와 주문입니다.
+- `scripts/sound.gd`가 배경음악과 효과음을, `scripts/game_settings.gd`가 음량, 진동과 화면 흔들림 설정을 담당합니다. `scripts/battle_fx.gd`는 데미지 숫자, 처치 파티클, 화면 흔들림과 피격 플래시를 그립니다. `scripts/run_upgrades.gd`는 전투 중 카드와 무기 슬롯 규칙을, `scripts/weapon_book.gd`는 무기별 레벨 수치와 진화 조건을, `scripts/moon_spells.gd`와 `scripts/weapons/`는 무기의 발동과 효과를 담당합니다.
 - `scripts/lpc_animated_sprite.gd`: 기존 LPC 스프라이트 호환 경로.
 - `assets/fonts/`: Noto Sans KR 및 SIL Open Font License.
 - `assets/sprites/player/survivors/`에는 생존자 4종의 투명 4×4 시트가 있습니다. [기본 생존자 3종](docs/character-art.md)과 [황혼의 추적자](docs/chapel-art.md)의 제작 기록을 확인할 수 있습니다.

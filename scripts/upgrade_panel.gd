@@ -40,6 +40,7 @@ func _draw_crest() -> void:
 func show_choices(level: int) -> void:
 	get_tree().paused = true
 	title_label.text = "레벨 %d 달성" % level
+	$Panel/Margin/VBox/Hint.text = "능력을 하나 고르세요   ·   " + upgrades.slots_text()
 	upgrades.draw()
 	_refresh()
 	show()
@@ -81,11 +82,7 @@ func _make_card(id: String) -> Button:
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	copy.add_theme_constant_override("separation", 1)
 	card.add_child(copy)
-	var badge: String = data.kind
-	if data.get("limit", 1) == 1:
-		badge += "   ·   고유"
-	else:
-		badge += "   ·   Lv. %d" % (upgrades.rank(id) + 1)
+	var badge: String = upgrades.badge(id)
 	copy.add_child(UI.label(badge, 15, tint))
 	copy.add_child(UI.label(data.title, 23))
 	var body := UI.label(upgrades.description(id), 17, Color("c2d3ca"))
