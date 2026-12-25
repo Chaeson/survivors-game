@@ -9,8 +9,10 @@ const Roster = preload("res://scripts/roster.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const OutfitPreview = preload("res://scripts/outfit_preview.gd")
 const SHARD = preload("res://assets/sprites/moon_shard.svg")
-const PAGES := ["성장", "상점", "의상", "전장"]
-const TITLES := ["영구 성장", "여행자의 상점", "의상실", "전장 선택"]
+const PAGES := ["성장", "상점", "의상", "전장", "기록"]
+const TITLES := ["영구 성장", "여행자의 상점", "의상실", "전장 선택", "기록실"]
+const RECORDS := 4
+const GROWTH_COLUMNS := 2
 const HEROES := ["검의 수호자", "별빛 사냥꾼", "달의 마도사", "황혼의 추적자", "잿빛 순례자", "그믐 무희"]
 const DETAILS := [
 	["달빛 후드와 장검", "가죽 외투와 수정 지팡이", "초승달 후드와 마법 구슬", "모피 망토와 고리칼", "잿빛 수도복과 불씨 철퇴", "반가면과 강철 부채"],
@@ -31,6 +33,7 @@ var pending := ""
 var preview := 0
 var preview_hero := 0
 var note := ""
+var records := preload("res://scripts/moon_records.gd").new()
 
 
 func attach(owner_hud) -> void:
@@ -155,8 +158,11 @@ func _preview_row(skin: int) -> void:
 
 func _tabs() -> void:
 	var row := _row(box, 8)
+	var waiting: int = profile.chronicle.ready().size()
 	for i in range(PAGES.size()):
-		_button(row, "Tab%d" % i, PAGES[i], open.bind(i), 64, page == i)
+		# The records tab counts the feats whose reward is waiting.
+		var title: String = PAGES[i] + (" %d" % waiting if i == RECORDS and waiting > 0 else "")
+		_button(row, "Tab%d" % i, title, open.bind(i), 64, page == i).add_theme_font_size_override("font_size", 17)
 
 
 func lobby() -> void:
@@ -281,6 +287,7 @@ func _render() -> void:
 		1: _gear()
 		2: _skins()
 		3: _stages()
+		RECORDS: records.build(self)
 	if not profile.error.is_empty():
 		note = profile.error
 	if not pending.is_empty():
@@ -325,13 +332,18 @@ func _confirm() -> void:
 
 func _growth() -> void:
 	box.add_child(UI.label("모든 생존자에게 영구 적용됩니다.", 18, UI.MUTED))
+	var grid := GridContainer.new()
+	grid.columns = GROWTH_COLUMNS
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
 	for key in Profile.UPGRADES:
 		var data: Array = Profile.UPGRADES[key]
-		var rank: int = profile.ranks[key]
 		var cost: int = profile.price(key)
 		var price := "%d개" % cost if cost else "최대"
-		var offer := _button(box, key, "%s   %d / 5      ·      %s\n%s" % [data[0], rank, price, data[1]], _offer.bind(key), 84, key == pending)
-		offer.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var title := "%s\n%s\n%d / %d   ·   %s" % [data[0], data[1], profile.ranks[key], Profile.MAX_RANK, price]
+		var offer := _button(grid, key, title, _offer.bind(key), 96, key == pending)
+		offer.add_theme_font_size_override("font_size", 16)
 		offer.disabled = cost == 0
 
 

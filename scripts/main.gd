@@ -73,6 +73,11 @@ var settings := Settings.new()
 var drops := FieldDrops.new()
 var hero := 0
 var chests_opened := 0
+var boss_kills := 0
+## Monster forms that appeared this run, for the codex.
+var forms_met := {}
+## Fractions of experience left over from the permanent bonus.
+var xp_change := 0.0
 var pending_chests := 0
 
 func _ready() -> void:
@@ -188,6 +193,8 @@ func _select_character(selected_weapon_type: int) -> void:
 	player.max_health += survivor.health
 	player.health = player.max_health
 	damage += profile.ranks.power
+	fire_interval *= 1.0 - Profile.HASTE * profile.ranks.haste
+	drops.luck *= 1.0 + Profile.LUCK * profile.ranks.luck
 	player.max_health += 8 * profile.ranks.heart
 	player.health = player.max_health
 	player.move_speed += 6 * profile.ranks.stride
@@ -286,6 +293,7 @@ func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
 	enemy.struck.connect(_on_enemy_struck.bind(enemy))
 	enemies.add_child(enemy)
 	enemy.setup(player, level, boss, elite, profile.stage, rules)
+	forms_met[enemy.form] = true
 	if blood_moon:
 		enemy.moon_speed = MOON_SPEED
 
@@ -352,6 +360,7 @@ func _on_enemy_died(enemy_position: Vector2, xp_value: int, boss := false, elite
 		return
 	drops.roll(enemy_position, boss, elite)
 	kills += 1
+	boss_kills += int(boss)
 	spells.on_kill()
 	var big := xp_value >= BIG_KILL_XP
 	sound.play(&"slay" if big else &"kill")
@@ -373,7 +382,9 @@ func _on_enemy_died(enemy_position: Vector2, xp_value: int, boss := false, elite
 func _on_xp_collected(value: int) -> void:
 	if not game_over:
 		sound.gem()
-		player.add_xp(spells.collect_xp(value))
+		var earned: float = spells.collect_xp(value) * (1.0 + Profile.WISDOM * profile.ranks.wisdom) + xp_change
+		xp_change = earned - floorf(earned)
+		player.add_xp(int(earned))
 
 func _on_player_hurt() -> void:
 	sound.play(&"hurt")
@@ -522,7 +533,8 @@ func _finish_run(won: bool) -> void:
 	get_tree().paused = true
 	best_time = maxf(profile.record(), elapsed)
 	var prizes: PackedStringArray = profile.prizes(won)
-	var gain := profile.settle(elapsed, kills, won)
+	var gain := profile.settle(elapsed, kills, won, {"hero": hero, "level": player.level, "bosses": boss_kills,
+		"chests": chests_opened, "forms": forms_met.keys()})
 	sound.music(&"")
 	sound.play(&"victory" if won else &"coins")
 	hud.show_result(won, elapsed, kills, player.level, best_time, gain, prizes)

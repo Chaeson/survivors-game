@@ -288,6 +288,10 @@ func show_result(won: bool, seconds: float, kills: int, level: int, record: floa
 		overlay_box.add_child(UI.label("보유 달 조각   %d개" % profile.shards, 18))
 		for prize in prizes:
 			overlay_box.add_child(UI.label("첫 생존 보상  ·  %s 획득" % prize, 18, UI.GOLD))
+		for feat in profile.fresh:
+			overlay_box.add_child(UI.label("업적 달성  ·  %s" % feat.title, 18, UI.GOLD))
+		if not profile.fresh.is_empty():
+			overlay_box.add_child(UI.label("기록실에서 보상을 받을 수 있습니다.", 16, UI.MUTED))
 	else:
 		overlay_box.add_child(UI.label(profile.error, 17, UI.GOLD))
 	var back := UI.button("로비로 돌아가기", func(): restart_requested.emit(), 76)

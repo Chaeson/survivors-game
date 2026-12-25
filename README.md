@@ -122,6 +122,9 @@ godot --headless --path . --fixed-fps 60 --script tests/run_upgrades.gd
 # 설정 저장, 모든 음원 파일, 사건별 효과음과 설정 화면을 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/audio.gd
 
+# 누적 통계, 업적과 보상 수령, 도감, 영구 강화 8종을 검증합니다.
+godot --headless --path . --fixed-fps 60 --script tests/chronicle.gd
+
 # 처치 파티클, 화면 흔들림과 피격 플래시를 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/battle_fx.gd
 

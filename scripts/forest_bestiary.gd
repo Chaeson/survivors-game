@@ -74,6 +74,11 @@ static func boss_name(level: int, stage := 0) -> String:
 	return form_name(form_for(level, true, stage))
 
 
+## The first frame of a monster's walk, for the codex.
+static func portrait(form: int) -> Texture2D:
+	return frames_for(clampi(form, 0, NAMES.size() - 1)).get_frame_texture(&"walk", 0)
+
+
 static func frames_for(form: int) -> SpriteFrames:
 	if _cycles.has(form):
 		return _cycles[form]
