@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/mobile_hud.gd" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="6_touch"]
 [ext_resource type="Script" path="res://scripts/forest_threats.gd" id="8_threats"]
+[ext_resource type="Script" path="res://scripts/moon_spells.gd" id="9_spells"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shade"]
 resource_local_to_scene = true
@@ -55,6 +56,9 @@ unique_name_in_owner = true
 
 [node name="Enemies" type="Node2D" parent="World"]
 unique_name_in_owner = true
+
+[node name="Spells" type="Node2D" parent="World"]
+script = ExtResource("9_spells")
 
 [node name="Threats" type="Node2D" parent="World"]
 script = ExtResource("8_threats")

@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal died
+signal hurt
 signal health_changed(current: int, maximum: int)
 signal xp_changed(current: int, required: int, level: int)
 signal leveled_up(level: int)
@@ -32,6 +33,8 @@ var hit_flash_time := 0.0
 var dying := false
 var mobile_input: Control
 var attack_time := 0.0
+var ward_ready := false
+var ward_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -53,6 +56,11 @@ func _physics_process(delta: float) -> void:
 	velocity = input_vector * move_speed
 	move_and_slide()
 	invulnerable_time = maxf(0.0, invulnerable_time - delta)
+	if ward_cooldown > 0.0:
+		ward_cooldown = maxf(0.0, ward_cooldown - delta)
+		if ward_cooldown == 0.0:
+			ward_ready = true
+			queue_redraw()
 	hit_flash_time = maxf(0.0, hit_flash_time - delta)
 	attack_time = maxf(0.0, attack_time - delta)
 	visual.modulate.a = 0.55 if invulnerable_time > 0.0 else 1.0
@@ -63,10 +71,16 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int, use_invulnerability := true) -> void:
-	if dying:
+	if dying or amount <= 0:
 		return
 
 	if use_invulnerability and invulnerable_time > 0.0:
+		return
+	if ward_ready and use_invulnerability:
+		ward_ready = false
+		ward_cooldown = 14.0
+		invulnerable_time = 0.45
+		queue_redraw()
 		return
 
 	health = maxi(0, health - amount)
@@ -79,6 +93,8 @@ func take_damage(amount: int, use_invulnerability := true) -> void:
 
 	if health <= 0:
 		died.emit()
+	else:
+		hurt.emit()
 
 
 func play_death() -> void:
@@ -151,6 +167,9 @@ func heal(amount: int) -> void:
 
 func apply_upgrade(upgrade_id: String) -> void:
 	match upgrade_id:
+		"ward":
+			ward_ready = true
+			queue_redraw()
 		"speed":
 			move_speed += 28.0
 		"magnet":
@@ -158,3 +177,14 @@ func apply_upgrade(upgrade_id: String) -> void:
 		"health":
 			max_health += 20
 			heal(20)
+
+
+func _draw() -> void:
+	if not ward_ready:
+		return
+	var center := Vector2(0, -4)
+	draw_circle(center, 48, Color("70ebcb17"))
+	draw_arc(center, 48, 0, TAU, 56, Color("82ebd883"), 1.7, true)
+	for angle in [0.0, PI]:
+		draw_arc(center, 48, angle - 0.63, angle + 0.63, 16, Color("aefff0"), 3.2, true)
+		draw_circle(center + Vector2.RIGHT.rotated(angle) * 48, 3.5, Color("ffe6ac"))

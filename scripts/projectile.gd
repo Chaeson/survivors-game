@@ -16,6 +16,7 @@ var style: StringName = &"magic"
 var costume := 0
 var hit_targets: Dictionary = {}
 var spent := false
+var hunter := false
 var returning_to: Node2D
 var returning := false
 
@@ -70,7 +71,8 @@ func _hit(target: Node) -> void:
 	if spent or hit_targets.has(id):
 		return
 	hit_targets[id] = true
-	target.take_damage(damage)
+	var marked := hunter and (target.is_in_group("elites") or target.is_in_group("bosses"))
+	target.take_damage(ceili(damage * 1.5) if marked else damage)
 	if pierce <= 0:
 		spent = true
 		queue_free()

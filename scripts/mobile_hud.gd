@@ -200,9 +200,13 @@ func close_overlay() -> void:
 	overlay = null
 
 
-func show_pause() -> void:
+func show_pause(upgrade_summary := "") -> void:
 	_new_overlay()
-	_heading("TAKE A BREATH", "잠시 쉬어가기", "숲은 기다려 줍니다.")
+	_heading("TAKE A BREATH", "잠시 쉬어가기", "숲은 기다려 줍니다." if upgrade_summary.is_empty() else "이번 전투에서 얻은 능력")
+	if not upgrade_summary.is_empty():
+		var powers := UI.label(upgrade_summary, 18)
+		powers.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		overlay_box.add_child(powers)
 	overlay_box.add_child(UI.button("계속하기", func(): resume_requested.emit()))
 	overlay_box.add_child(UI.button("처음부터 다시", func(): restart_requested.emit()))
 

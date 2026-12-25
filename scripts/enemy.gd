@@ -22,6 +22,7 @@ var is_boss := false
 var is_elite := false
 var enraged := false
 var moon_speed := 1.0
+var chill_time := 0.0
 var casting := false
 var special_cooldown := 0.0
 var special_count := 0
@@ -62,6 +63,7 @@ func setup(player: Node2D, level: int, boss := false, elite := false, chapel := 
 		scale = Vector2.ONE * 2.1
 		add_to_group("bosses")
 	elif is_elite:
+		add_to_group("elites")
 		max_health *= 2
 		xp_value *= 3
 		scale = Vector2.ONE * 1.3
@@ -90,6 +92,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	contact_timer = maxf(0.0, contact_timer - delta)
+	if chill_time > 0.0:
+		chill_time = maxf(0.0, chill_time - delta)
+		if chill_time == 0.0:
+			sprite.modulate = Color(1.5, 0.78, 0.74) if enraged else Color.WHITE
 	special_cooldown = maxf(0.0, special_cooldown - delta)
 	if hit_flash_time > 0.0:
 		hit_flash_time = maxf(0.0, hit_flash_time - delta)
@@ -108,6 +114,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		var direction := global_position.direction_to(target.global_position)
 		velocity = direction * speed * moon_speed * (1.15 if enraged else 1.0)
+		if chill_time > 0.0:
+			velocity *= 0.5
 	move_and_slide()
 	if absf(velocity.x) > 3.0:
 		sprite.flip_h = velocity.x < 0.0
@@ -116,6 +124,11 @@ func _physics_process(delta: float) -> void:
 		_apply_contact_damage()
 		if dash_left > 0.0:
 			contact_timer = dash_left + 0.2
+
+
+func chill() -> void:
+	chill_time = 2.0
+	sprite.modulate = Color("76caff")
 
 
 func start_dash(offset: Vector2, duration: float) -> void:
@@ -135,7 +148,8 @@ func take_damage(amount: int) -> void:
 	else:
 		if form in [Bestiary.ECLIPSE_LORD, Bestiary.FALLEN_ANGEL] and not enraged and health * 10 <= max_health * 3:
 			enraged = true
-			sprite.modulate = Color(1.5, 0.78, 0.74)
+			if chill_time <= 0:
+				sprite.modulate = Color(1.5, 0.78, 0.74)
 			special_cooldown = minf(special_cooldown, 1.0)
 		hit_flash_time = 0.09
 		sprite.self_modulate = Color(2.1, 0.85, 0.72)

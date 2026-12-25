@@ -4,6 +4,7 @@ const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
 const Orbit = preload("res://scripts/orbit_blades.gd")
 const FootTrail = preload("res://scripts/foot_trail.gd")
+const RunUpgrades = preload("res://scripts/run_upgrades.gd")
 const RUN_DURATION := 300.0
 const BLOOD_MOON_START := RUN_DURATION - 30.0
 const MOON_SPEED := 1.1
@@ -26,7 +27,10 @@ const GENERATED_SHEET_PATH := "res://assets/sprites/player/lpc/player_sheet.png"
 @onready var upgrade_panel = %UpgradePanel
 @onready var world: Node2D = $World
 @onready var threats = $World/Threats
+@onready var spells = $World/Spells
 
+var upgrades := RunUpgrades.new()
+var surge_count := 0
 var elapsed := 0.0
 var spawn_timer := 0.0
 var shoot_timer := 0.0
@@ -51,6 +55,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Engine.max_fps = 60
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	spells.upgrades = upgrades
+	upgrade_panel.upgrades = upgrades
 	threats.summon_requested.connect(_summon_spirits)
 	player.mobile_input = joystick
 	player.hide()
@@ -101,6 +107,13 @@ func _process(delta: float) -> void:
 	if aura_level > 0 and aura_timer <= 0.0:
 		_fire_aura()
 		aura_timer = 1.3
+	spells.tick(delta)
+	# Add projectile physics bodies outside gem collision callbacks.
+	if spells.collected_gems >= 8:
+		spells.collected_gems -= 8
+		for i in 8:
+			var star = _shoot(Vector2.RIGHT.rotated(i * TAU / 8.0), &"magic", 16, 0)
+			star.modulate = Color("98faff")
 	hud.update_run(elapsed, kills, _enemy_level())
 	hud.update_hint(elapsed, threats.warning())
 
@@ -250,36 +263,42 @@ func _fire_at_nearest_enemy() -> void:
 	if nearest == null:
 		return
 	var direction: Vector2 = player.global_position.direction_to(nearest.global_position)
+	if direction.is_zero_approx():
+		direction = Vector2.RIGHT
 	player.play_attack(direction)
 	var style: StringName = player.weapon_projectile_style()
+	if upgrades.rank("surge"):
+		surge_count = (surge_count + 1) % 4
+	var charged := upgrades.rank("surge") > 0 and surge_count == 0
+	var power := damage * (2 if charged else 1)
 	for index in range(shot_count):
 		var aim := direction.rotated((index - (shot_count - 1) * 0.5) * 0.22)
-		var projectile = projectile_scene.instantiate()
-		projectiles.add_child(projectile)
-		var reach := 42.0 if style == &"sword" else 22.0
-		projectile.setup(player.global_position + aim * reach, aim, damage, pierce, style, profile.equipped_skin())
-		projectile.returning_to = player
+		_basic_shot(aim, style, power, charged)
+	if upgrades.rank("echo"):
+		_basic_shot(-direction, style, roundi(power * 0.75), charged)
+
+func _basic_shot(aim: Vector2, style: StringName, power: int, charged: bool) -> void:
+	var projectile = _shoot(aim, style, power, pierce)
+	projectile.hunter = upgrades.rank("hunter") > 0
+	if charged:
+		projectile.modulate = Color(2.8, 1.7, 0.7)
+
+func _shoot(aim: Vector2, style: StringName, power: int, through: int):
+	var projectile = projectile_scene.instantiate()
+	projectiles.add_child(projectile)
+	var reach := 42.0 if style == &"sword" else 22.0
+	projectile.setup(player.global_position + aim * reach, aim, power, through, style, profile.equipped_skin())
+	projectile.returning_to = player
+	return projectile
 
 func _fire_aura() -> void:
-	var radius := 95.0 + aura_level * 15.0
-	for enemy in enemies.get_children():
-		if not enemy.is_queued_for_deletion() and player.global_position.distance_to(enemy.global_position) < radius:
-			enemy.take_damage(8 + aura_level * 5)
-	var ring := Line2D.new()
-	ring.width = 3.0
-	ring.default_color = Color("a9d1ad")
-	ring.position = player.position
-	for point in range(49):
-		ring.add_point(Vector2.RIGHT.rotated(point * TAU / 48.0) * radius)
-	projectiles.add_child(ring)
-	var tween := ring.create_tween()
-	tween.tween_property(ring, "modulate:a", 0.0, 0.4)
-	tween.tween_callback(ring.queue_free)
+	spells.pulse(95.0 + aura_level * 15.0, 8 + aura_level * 5, Color("a9d1ad"))
 
 func _on_enemy_died(enemy_position: Vector2, xp_value: int) -> void:
 	if game_over:
 		return
 	kills += 1
+	spells.on_kill()
 	# Merge at the cap so dropped experience is retained.
 	if pickups.get_child_count() >= MAX_PICKUPS:
 		for pickup in pickups.get_children():
@@ -294,7 +313,7 @@ func _on_enemy_died(enemy_position: Vector2, xp_value: int) -> void:
 
 func _on_xp_collected(value: int) -> void:
 	if not game_over:
-		player.add_xp(value)
+		player.add_xp(spells.collect_xp(value))
 
 func _on_player_leveled_up(level: int) -> void:
 	pending_levels.append(level)
@@ -309,6 +328,8 @@ func _show_next_upgrade() -> void:
 	upgrade_panel.show_choices(pending_levels.pop_front())
 
 func _on_upgrade_selected(upgrade_id: String) -> void:
+	if state != "upgrade" or not upgrades.acquire(upgrade_id):
+		return
 	match upgrade_id:
 		"damage": damage += 6
 		"fire_rate": fire_interval = maxf(0.18, fire_interval * 0.84)
@@ -329,7 +350,7 @@ func pause_game() -> void:
 	get_tree().paused = true
 	joystick.reset()
 	joystick.enabled = false
-	hud.show_pause()
+	hud.show_pause(upgrades.summary())
 
 func resume_game() -> void:
 	if state != "paused":
