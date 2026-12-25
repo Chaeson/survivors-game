@@ -8,6 +8,8 @@ signal restart_requested
 const UI = preload("res://scripts/game_theme.gd")
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const SAFE = preload("res://scripts/safe_area.gd")
+const RunUpgrades = preload("res://scripts/run_upgrades.gd")
+const Emblem = preload("res://scripts/upgrade_emblem.gd")
 const VOLUME_STEP := 0.1
 var profile
 var sound
@@ -245,6 +247,29 @@ func show_pause(upgrade_summary := "") -> void:
 	options.name = "Settings"
 	overlay_box.add_child(options)
 	overlay_box.add_child(UI.button("처음부터 다시", func(): restart_requested.emit()))
+
+
+## Boss chest contents. `rewards` are card ids already applied to the run.
+func show_chest(rewards: Array[String], done: Callable) -> void:
+	_new_overlay()
+	_heading("TREASURE", "보물 상자", "보스가 남긴 상자를 열었습니다." if not rewards.is_empty() else "더 강해질 능력이 없어 체력을 모두 회복했습니다.")
+	for id in rewards:
+		var card: Dictionary = RunUpgrades.CARDS[id]
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 14)
+		var icon := Emblem.new()
+		icon.id = id
+		icon.tint = RunUpgrades.COLORS[card.kind]
+		icon.custom_minimum_size = Vector2(60, 60)
+		row.add_child(icon)
+		var reward := UI.label("%s   ·   %s" % [card.kind, card.title], 22, RunUpgrades.COLORS[card.kind])
+		reward.name = "Reward"
+		row.add_child(reward)
+		overlay_box.add_child(row)
+	var take := UI.button("받기", done)
+	take.name = "TakeChest"
+	overlay_box.add_child(take)
 
 
 func show_result(won: bool, seconds: float, kills: int, level: int, record: float, gain: int, prizes := PackedStringArray()) -> void:

@@ -7,6 +7,9 @@ signal collected(value: int)
 
 var player: Node2D
 var taken := false
+## Set by the magnet item: fly to the survivor from anywhere.
+var summoned := false
+const SUMMON_SPEED := 900.0
 
 
 func _ready() -> void:
@@ -25,7 +28,9 @@ func _process(delta: float) -> void:
 
 	var magnet_radius := float(player.get("magnet_radius"))
 	var distance := global_position.distance_to(player.global_position)
-	if distance <= magnet_radius:
+	if summoned:
+		global_position = global_position.move_toward(player.global_position, SUMMON_SPEED * delta)
+	elif distance <= magnet_radius:
 		global_position = global_position.move_toward(player.global_position, pull_speed * delta)
 
 

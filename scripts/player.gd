@@ -31,6 +31,8 @@ var xp := 0
 var xp_required := 10
 ## Cost multiplier per level; the night's mode sets it when the run starts.
 var xp_growth := 1.35
+## Share of incoming damage that gets through; the guardian's trait lowers it.
+var damage_scale := 1.0
 var invulnerable_time := 0.0
 var hit_flash_time := 0.0
 var dying := false
@@ -87,7 +89,7 @@ func take_damage(amount: int, use_invulnerability := true) -> void:
 		blocked.emit()
 		return
 
-	health = maxi(0, health - amount)
+	health = maxi(0, health - maxi(1, roundi(amount * damage_scale)))
 	if use_invulnerability:
 		invulnerable_time = 0.45
 	hit_flash_time = 0.16

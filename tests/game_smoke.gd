@@ -78,6 +78,8 @@ func _run() -> void:
 	await process_frame
 	_check(game.joystick.direction == Vector2.ZERO, "Touch release stops movement")
 
+	# No trait here: a hunter crit would kill this enemy in one shot.
+	game.hero = -1
 	game._spawn_enemy(1, false)
 	var enemy = game.enemies.get_child(0)
 	enemy.position = game.player.position + Vector2(130, 0)

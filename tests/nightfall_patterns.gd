@@ -34,6 +34,8 @@ func _run() -> void:
 	root.add_child(game)
 	game.set_process(false)
 	game.hud._choose(0)
+	# These checks measure raw attack damage, without the guardian's damage reduction.
+	game.player.damage_scale = 1.0
 	attacks = game.threats
 	hero = game.player
 	await process_frame

@@ -15,7 +15,8 @@ const DETAILS := [
 	["날개 투구와 태양검", "월계관과 태양 지팡이", "광륜과 새벽 날개", "매의 날개와 태양 고리칼"],
 	["뿔 투구와 흑철 대검", "깃털 견갑과 낫 지팡이", "악마의 뿔과 박쥐 날개", "가시 견갑과 핏빛 고리칼"],
 ]
-const SKILLS := ["검 휘두르기  ·  높은 체력", "빠른 마법탄  ·  균형 잡힌 전투", "세 갈래 마법  ·  넓은 공격 범위", "돌아오는 칼날  ·  연속 관통"]
+const Traits = preload("res://scripts/hero_traits.gd")
+const ATTACKS := ["검 휘두르기", "빠른 마법탄", "세 갈래 마법", "돌아오는 칼날"]
 const NAMES := {"warden": "황혼의 추적자", "ice": "서리꽃 의상", "orbit": "쌍월의 칼날", "chapel": "폐허의 성당"}
 var hud
 var profile
@@ -193,7 +194,7 @@ func lobby() -> void:
 		copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(copy)
 		copy.add_child(UI.label(HEROES[index], 21, UI.GOLD if locked else UI.INK))
-		copy.add_child(UI.label("달 조각 85개로 해금" if locked else SKILLS[index], 16, UI.MUTED))
+		copy.add_child(UI.label("달 조각 85개로 해금" if locked else "%s  ·  %s" % [ATTACKS[index], Traits.body(index)], 16, UI.MUTED))
 		var arrow := UI.label("상점" if locked else "›", 17 if locked else 28, UI.GOLD)
 		arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		content.add_child(arrow)

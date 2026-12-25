@@ -16,6 +16,11 @@ const SHAKE_BIG_KILL := 0.45
 const SHAKE_BOSS := 0.7
 const SHAKE_MOON := 0.85
 const Modes = preload("res://scripts/run_modes.gd")
+const Traits = preload("res://scripts/hero_traits.gd")
+const FieldDrops = preload("res://scripts/field_drops.gd")
+## Every third chest holds three rewards instead of one.
+const RICH_CHEST_EVERY := 3
+const RICH_CHEST_REWARDS := 3
 const MOON_SPEED := 1.1
 const MAX_ENEMIES := 140
 const MIN_NEW_WAVE_ENEMIES := 3
@@ -61,6 +66,10 @@ var banner_time := 0.0
 var blood_moon := false
 var profile := Profile.new()
 var settings := Settings.new()
+var drops := FieldDrops.new()
+var hero := 0
+var chests_opened := 0
+var pending_chests := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -68,6 +77,12 @@ func _ready() -> void:
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	spells.upgrades = upgrades
 	spells.cast.connect(sound.play)
+	drops.name = "Drops"
+	world.add_child(drops)
+	world.move_child(drops, pickups.get_index() + 1)
+	drops.attach(player, enemies, pickups, spells)
+	drops.used.connect(_on_drop_used)
+	drops.chest_found.connect(_on_chest_found)
 	upgrade_panel.upgrades = upgrades
 	upgrade_panel.rerolled.connect(sound.play.bind(&"reroll"))
 	settings.load_settings(Settings.PATH if save_records else "")
@@ -153,6 +168,8 @@ func _select_character(selected_weapon_type: int) -> void:
 	if selected_weapon_type == 3 and not profile.owned.warden:
 		return
 	character_selected = true
+	hero = selected_weapon_type
+	_apply_trait()
 	var costume: int = profile.equipped_skin()
 	player.configure_loadout(selected_weapon_type, GENERATED_SHEET_PATH, costume)
 	if costume > 0:
@@ -267,7 +284,7 @@ func _spawn_enemy(level: int, boss: bool, angle := -1.0) -> void:
 func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
 	var enemy = enemy_scene.instantiate()
 	enemy.position = point
-	enemy.died.connect(_on_enemy_died, CONNECT_DEFERRED)
+	enemy.died.connect(_on_enemy_died.bind(boss, elite and not boss), CONNECT_DEFERRED)
 	enemy.struck.connect(_on_enemy_struck.bind(enemy))
 	enemies.add_child(enemy)
 	enemy.setup(player, level, boss, elite, profile.chapel, mode.toughness)
@@ -303,6 +320,8 @@ func _fire_at_nearest_enemy() -> void:
 		_basic_shot(-direction, style, roundi(power * 0.75), charged)
 
 func _basic_shot(aim: Vector2, style: StringName, power: int, charged: bool) -> void:
+	if hero == Traits.HUNTER and randf() < Traits.CRIT_CHANCE:
+		power *= Traits.CRIT_SCALE
 	var projectile = _shoot(aim, style, power, pierce)
 	projectile.hunter = upgrades.rank("hunter") > 0
 	if charged:
@@ -330,9 +349,10 @@ func _on_enemy_struck(amount: int, enemy: Node2D) -> void:
 	var above: Vector2 = enemy.global_position + Vector2.UP * NUMBER_HEIGHT * enemy.scale.y
 	fx.number(above, amount, amount >= damage * STRONG_HIT)
 
-func _on_enemy_died(enemy_position: Vector2, xp_value: int) -> void:
+func _on_enemy_died(enemy_position: Vector2, xp_value: int, boss := false, elite := false) -> void:
 	if game_over:
 		return
+	drops.roll(enemy_position, boss, elite)
 	kills += 1
 	spells.on_kill()
 	var big := xp_value >= BIG_KILL_XP
@@ -379,6 +399,12 @@ func _show_next_upgrade() -> void:
 func _on_upgrade_selected(upgrade_id: String) -> void:
 	if state != "upgrade" or not upgrades.acquire(upgrade_id):
 		return
+	_apply_upgrade(upgrade_id)
+	_after_choice()
+
+
+## Effects of a card the run has just acquired, from a level-up or a chest.
+func _apply_upgrade(upgrade_id: String) -> void:
 	var evolving: bool = RunUpgrades.CARDS[upgrade_id].kind == RunUpgrades.EVOLVE
 	sound.play(&"evolve" if evolving else &"card")
 	if evolving:
@@ -390,12 +416,62 @@ func _on_upgrade_selected(upgrade_id: String) -> void:
 		"fire_rate": fire_interval = maxf(0.18, fire_interval * 0.84)
 		"pierce": pierce += 1
 		_: player.apply_upgrade(upgrade_id)
+
+
+## Queued level-ups first, then queued chests, then back to the fight.
+func _after_choice() -> void:
 	if not pending_levels.is_empty():
 		_show_next_upgrade()
+	elif pending_chests > 0:
+		_open_chest()
 	else:
 		state = "playing"
 		joystick.enabled = true
 		get_tree().paused = false
+
+
+func _apply_trait() -> void:
+	match hero:
+		Traits.GUARDIAN: player.damage_scale = Traits.GUARD_SCALE
+		Traits.MAGE: spells.haste = Traits.HASTE
+		Traits.STALKER: drops.luck = Traits.LUCK
+
+
+func _on_drop_used(kind: StringName) -> void:
+	sound.play(kind)
+	if kind == &"bomb":
+		fx.shake(SHAKE_BOSS)
+
+
+func _on_chest_found() -> void:
+	if game_over:
+		return
+	pending_chests += 1
+	if state == "playing":
+		_open_chest()
+
+
+func _open_chest() -> void:
+	pending_chests -= 1
+	chests_opened += 1
+	state = "chest"
+	joystick.reset()
+	joystick.enabled = false
+	get_tree().paused = true
+	var count := RICH_CHEST_REWARDS if chests_opened % RICH_CHEST_EVERY == 0 else 1
+	var rewards := upgrades.open_chest(count)
+	for id in rewards:
+		_apply_upgrade(id)
+	if rewards.is_empty():
+		player.heal(player.max_health)
+	hud.show_chest(rewards, _close_chest)
+
+
+func _close_chest() -> void:
+	if state != "chest":
+		return
+	hud.close_overlay()
+	_after_choice()
 
 func pause_game() -> void:
 	if state != "playing":

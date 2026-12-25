@@ -24,6 +24,8 @@ signal cast(id: StringName)
 @onready var enemies: Node2D = %Enemies
 
 var timers := {}
+## Multiplier on every weapon cooldown; the mage's trait lowers it.
+var haste := 1.0
 var frost_time := 0.0
 var feast_kills := 0
 var collected_gems := 0
@@ -42,7 +44,7 @@ func tick(delta: float) -> void:
 		timers[id] = float(timers.get(id, 0.0)) - delta
 		if timers[id] <= 0.0:
 			var fired: bool = call("_cast_" + id)
-			timers[id] = float(upgrades.weapon_stat(id, "cooldown")) if fired else RETRY
+			timers[id] = float(upgrades.weapon_stat(id, "cooldown")) * haste if fired else RETRY
 	if upgrades.rank("frost"):
 		frost_time -= delta
 		if frost_time <= 0:

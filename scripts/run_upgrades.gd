@@ -177,6 +177,30 @@ func badge(id: String) -> String:
 	return "%s   ·   Lv. %d" % [kind, rank(id) + 1]
 
 
+## What a boss chest hands out: ready evolutions first, then levels for owned
+## weapons, then anything else still available. Each is acquired as it is picked.
+func open_chest(count: int) -> Array[String]:
+	var rewards: Array[String] = []
+	for i in count:
+		var tiers: Array = [[], [], []]
+		for id in CARDS:
+			if not available(id):
+				continue
+			if CARDS[id].kind == EVOLVE:
+				tiers[0].append(id)
+			elif Book.is_weapon(id) and rank(id) > 0:
+				tiers[1].append(id)
+			else:
+				tiers[2].append(id)
+		for tier in tiers:
+			if not tier.is_empty():
+				var id: String = tier.pick_random()
+				acquire(id)
+				rewards.append(id)
+				break
+	return rewards
+
+
 func slots_text() -> String:
 	return "무기 슬롯  %d / %d" % [weapon_count() + 1, Book.SLOTS + 1]
 

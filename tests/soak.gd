@@ -74,6 +74,8 @@ func _tick() -> void:
 	frames += 1
 	if game.state == "upgrade":
 		_pick_card()
+	if game.state == "chest":
+		game._close_chest()
 	if game.state == "playing":
 		game.player.invulnerable_time = 10.0
 		# Default: run in a wide circle, which outruns most enemies (a floor for kills).
@@ -86,6 +88,7 @@ func _tick() -> void:
 		print("SOAK %.1fs, %d kills, level %d" % [game.elapsed, game.kills, game.player.level])
 	if game.game_over:
 		print("SOAK COMPLETE: %.1fs, %d kills, level %d, peak enemies %d, peak pickups %d" % [game.elapsed, game.kills, game.player.level, peak_enemies, peak_pickups])
+		print("SOAK CHESTS: %d opened" % game.chests_opened)
 		print("SOAK BUILD: ", game.upgrades.summary())
 		print("SOAK MONSTERS: %d distinct forms, %d boss spawns" % [seen_forms.size(), boss_spawns])
 		var within_limits: bool = peak_enemies <= game.MAX_ENEMIES and peak_pickups <= game.MAX_PICKUPS
