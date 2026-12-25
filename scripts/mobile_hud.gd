@@ -205,6 +205,11 @@ func _render_settings() -> void:
 		_render_settings(), 70)
 	shaking.name = "Shake"
 	overlay_box.add_child(shaking)
+	var speech := UI.button("Language     /     " + settings.Lang.CHOICE_NAMES[settings.language], func():
+		settings.next_language()
+		_render_settings(), 70)
+	speech.name = "Language"
+	overlay_box.add_child(speech)
 	if settings_info.is_valid():
 		var policy := UI.button("개인정보 처리방침", settings_info, 62)
 		policy.name = "Privacy"

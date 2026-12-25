@@ -2,6 +2,8 @@ extends RefCounted
 ## Device preferences. Kept apart from the profile so a damaged save never mutes the game.
 signal changed
 
+const Lang = preload("res://scripts/lang.gd")
+
 const PATH := "user://settings.cfg"
 const STEP := 0.1
 
@@ -10,10 +12,13 @@ var music := 0.7
 var sfx := 0.9
 var haptics := true
 var shake := true
+## "auto" follows the device; otherwise "ko" or "en".
+var language := "auto"
 
 
 func load_settings(file: String = PATH) -> void:
 	path = file
+	Lang.apply(language)
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return
 	var config := ConfigFile.new()
@@ -24,6 +29,9 @@ func load_settings(file: String = PATH) -> void:
 	sfx = _level(config.get_value("audio", "sfx", sfx), sfx)
 	haptics = _flag(config.get_value("feel", "haptics", haptics), haptics)
 	shake = _flag(config.get_value("feel", "shake", shake), shake)
+	var spoken = config.get_value("feel", "language", language)
+	language = spoken if spoken is String and spoken in Lang.CHOICES else Lang.AUTO
+	Lang.apply(language)
 
 
 static func _flag(value, fallback: bool) -> bool:
@@ -56,6 +64,13 @@ func set_shake(enabled: bool) -> void:
 	_store()
 
 
+## Moves to the next language choice and switches the game at once.
+func next_language() -> void:
+	language = Lang.CHOICES[(Lang.CHOICES.find(language) + 1) % Lang.CHOICES.size()]
+	Lang.apply(language)
+	_store()
+
+
 func _store() -> void:
 	changed.emit()
 	if path.is_empty():
@@ -65,6 +80,7 @@ func _store() -> void:
 	config.set_value("audio", "sfx", sfx)
 	config.set_value("feel", "haptics", haptics)
 	config.set_value("feel", "shake", shake)
+	config.set_value("feel", "language", language)
 	var result := config.save(path)
 	if result != OK:
 		push_warning("Settings not saved (%d): %s" % [result, path])
