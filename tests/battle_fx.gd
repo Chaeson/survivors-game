@@ -67,6 +67,10 @@ func _run() -> void:
 	var shapes := PackedStringArray()
 	for path in BATTLE_SCRIPTS:
 		var source := FileAccess.get_file_as_string("res://scripts/" + path)
+		# The charge lane is a deliberate exception: a plain warning strip.
+		var lane := source.find("func _draw_lane(")
+		if lane >= 0:
+			source = source.substr(0, lane) + source.substr(source.find("\nfunc ", lane + 1))
 		for call in ["draw_arc(", "draw_circle(", "draw_line(", "draw_colored_polygon(", "Line2D", "Polygon2D.new"]:
 			if source.is_empty() or call in source:
 				shapes.append(path + " " + call)

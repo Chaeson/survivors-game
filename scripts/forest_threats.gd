@@ -11,7 +11,6 @@ const ORB_SPEED := 165.0
 const ORB_LIFETIME := 2.6
 const ORB_HIT_RADIUS := 21.0
 const ORB_SIZE := 40.0
-const LANE_STEP := 34.0
 const SPIKES_HEIGHT := 150.0
 const SPIKES_FOOT := 34.0
 const FIRE := Color("ff795a")
@@ -197,14 +196,20 @@ func _draw() -> void:
 			_draw_rune(origin, 51, MAGIC, progress)
 
 
-## A pounce or charge: the landing circle, and a path of sparks that lights up as it winds up.
+## The pounce and charge warning stays a plain lane: it has to read at a glance.
 func _draw_lane(progress: float) -> void:
+	var direction := origin.direction_to(aim)
+	var across := direction.orthogonal()
 	var radius: float = caster._contact_range()
-	var steps := maxi(2, roundi(origin.distance_to(aim) / LANE_STEP))
-	for i in range(1, steps):
-		var along := float(i) / steps
-		Art.stamp(self, Art.SPARK, origin.lerp(aim, along), radius * 0.9, GOLD if progress >= along else Color(FIRE, 0.7))
-	_draw_rune(aim, radius, FIRE, progress)
+	draw_line(origin, aim, Color(FIRE, 0.13 + progress * 0.12), radius * 2.0)
+	for side in [-1, 1]:
+		var offset: Vector2 = across * radius * side
+		draw_line(origin + offset, aim + offset, Color(FIRE, 0.8), 2.0)
+	draw_arc(aim, radius, direction.angle() - PI / 2, direction.angle() + PI / 2, 20, FIRE, 2)
+	for step in [0.32, 0.60, 0.88]:
+		var tip := origin.lerp(aim, step)
+		for side in [-1, 1]:
+			draw_line(tip - direction * 11 + across * side * 10, tip, GOLD if progress >= step else FIRE, 3)
 
 
 func _draw_rune(point: Vector2, radius: float, color: Color, progress: float) -> void:
