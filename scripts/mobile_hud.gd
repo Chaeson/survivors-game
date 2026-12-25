@@ -8,6 +8,7 @@ signal restart_requested
 const UI = preload("res://scripts/game_theme.gd")
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const SAFE = preload("res://scripts/safe_area.gd")
+const Roster = preload("res://scripts/roster.gd")
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
 const Emblem = preload("res://scripts/upgrade_emblem.gd")
 const VOLUME_STEP := 0.1
@@ -156,7 +157,10 @@ func show_start(record: float) -> void:
 
 
 func _choose(index: int) -> void:
-	if index == 3 and not profile.owned.warden:
+	if index < 0 or index >= Roster.SURVIVORS.size():
+		return
+	var key: String = Roster.of(index).key
+	if not key.is_empty() and not profile.owned[key]:
 		lodge.open(1)
 		return
 	lodge.page = -2
@@ -344,6 +348,6 @@ func update_hint(seconds: float, warning: String) -> void:
 func update_run(seconds: float, kills: int, wave: int) -> void:
 	timer_label.text = "%02d:%02d" % [int(seconds) / 60, int(seconds) % 60]
 	kill_label.text = "%d 처치" % kills
-	wave_label.text = "WAVE %02d   /   %s" % [wave, Bestiary.wave_name(wave, profile.chapel)]
+	wave_label.text = "WAVE %02d   /   %s" % [wave, Bestiary.wave_name(wave, profile.stage)]
 	if blood_moon:
 		wave_label.text += "   ·   붉은 달"

@@ -31,6 +31,14 @@ func _start() -> void:
 		game.profile.skin = 1
 		game.profile.owned.orbit = true
 		game.profile.orbit = true
+	# `--frost` / `--ember` play the newer stages; `--eclipse` uses the hardest difficulty.
+	for key in ["frost", "ember"]:
+		if "--" + key in OS.get_cmdline_user_args():
+			game.profile.owned[key] = true
+			game.profile.stage = game.Stages.by_key(key)
+	if "--eclipse" in OS.get_cmdline_user_args():
+		game.profile.tiers_open = 3
+		game.profile.tier = 3
 	game.hud._choose(3 if chapel else 2)
 	Engine.max_fps = 0
 	process_frame.connect(_tick)
@@ -63,6 +71,13 @@ func _card_value(id: String) -> int:
 	return 0
 
 
+func _expected_forms() -> int:
+	var forms := {}
+	for form in game.stage.waves + game.stage.bosses:
+		forms[form] = true
+	return forms.size()
+
+
 func _remember_enemy(enemy: Node) -> void:
 	# The game assigns the form just after adding the enemy to the scene.
 	seen_forms[enemy.form] = true
@@ -92,7 +107,7 @@ func _tick() -> void:
 		print("SOAK BUILD: ", game.upgrades.summary())
 		print("SOAK MONSTERS: %d distinct forms, %d boss spawns" % [seen_forms.size(), boss_spawns])
 		var within_limits: bool = peak_enemies <= game.MAX_ENEMIES and peak_pickups <= game.MAX_PICKUPS
-		var all_monsters := seen_forms.size() == (9 if chapel else 12) and boss_spawns == (8 if long else 5)
+		var all_monsters := seen_forms.size() == _expected_forms() and boss_spawns == (8 if long else 5)
 		quit(0 if game.elapsed == (720.0 if long else 300.0) and within_limits and all_monsters else 1)
 	elif frames > (46000 if long else 20000):
 		push_error("Soak run did not finish")

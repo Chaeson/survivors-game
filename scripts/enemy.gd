@@ -39,7 +39,8 @@ func _ready() -> void:
 	add_to_group("enemies")
 
 
-func setup(player: Node2D, level: int, boss := false, elite := false, chapel := false, toughness := 0.0) -> void:
+## `rules` carries the run's multipliers: health, speed, damage and toughness per level.
+func setup(player: Node2D, level: int, boss := false, elite := false, stage := 0, rules := {}) -> void:
 	target = player
 	enemy_level = level
 	is_boss = boss
@@ -47,11 +48,12 @@ func setup(player: Node2D, level: int, boss := false, elite := false, chapel := 
 
 	var level_bonus := float(level - 1)
 	speed += level_bonus * 8.0
-	max_health = int((max_health + level_bonus * 10.0) * (1.0 + toughness * level_bonus))
-	if chapel:
-		max_health = ceili(max_health * 1.15)
-		speed *= 1.06
-	contact_damage = 5 + int(level_bonus)
+	max_health = int((max_health + level_bonus * 10.0) * (1.0 + float(rules.get("toughness", 0.0)) * level_bonus))
+	var health_scale: float = rules.get("health", 1.0)
+	if health_scale != 1.0:
+		max_health = ceili(max_health * health_scale)
+	speed *= float(rules.get("speed", 1.0))
+	contact_damage = ceili((5 + int(level_bonus)) * float(rules.get("damage", 1.0)))
 	contact_self_damage = 0
 	xp_value = 1 + int(level_bonus)
 
@@ -70,7 +72,7 @@ func setup(player: Node2D, level: int, boss := false, elite := false, chapel := 
 		scale = Vector2.ONE * 1.3
 
 	health = max_health
-	form = Bestiary.form_for(level, boss, chapel)
+	form = Bestiary.form_for(level, boss, stage)
 	if is_boss or form == Bestiary.WOLF or form == Bestiary.RED_FANG:
 		special_cooldown = 1.25
 		add_to_group("special_attackers")

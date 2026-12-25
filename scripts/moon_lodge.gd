@@ -3,6 +3,9 @@ extends RefCounted
 const UI = preload("res://scripts/game_theme.gd")
 const Profile = preload("res://scripts/moon_profile.gd")
 const Modes = preload("res://scripts/run_modes.gd")
+const Stages = preload("res://scripts/stages.gd")
+const Phases = preload("res://scripts/moon_phases.gd")
+const Roster = preload("res://scripts/roster.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const OutfitPreview = preload("res://scripts/outfit_preview.gd")
 const SHARD = preload("res://assets/sprites/moon_shard.svg")
@@ -16,8 +19,10 @@ const DETAILS := [
 	["뿔 투구와 흑철 대검", "깃털 견갑과 낫 지팡이", "악마의 뿔과 박쥐 날개", "가시 견갑과 핏빛 고리칼"],
 ]
 const Traits = preload("res://scripts/hero_traits.gd")
-const ATTACKS := ["검 휘두르기", "빠른 마법탄", "세 갈래 마법", "돌아오는 칼날"]
-const NAMES := {"warden": "황혼의 추적자", "ice": "서리꽃 의상", "orbit": "쌍월의 칼날", "chapel": "폐허의 성당"}
+const NAMES := {"warden": "황혼의 추적자", "ice": "서리꽃 의상", "orbit": "쌍월의 칼날", "chapel": "폐허의 성당",
+	"frost": "서리 내린 숲", "ember": "붉은 폐허"}
+const HERO_ROW := 80
+const STAGE_ART := 30
 var hud
 var profile
 var box: VBoxContainer
@@ -160,16 +165,21 @@ func lobby() -> void:
 	note = ""
 	_screen(false)
 	_title("N I G H T F A L L")
-	box.add_child(UI.label("폐허의 성당" if profile.chapel else "밤의 숲", 44))
+	var field: Dictionary = Stages.of(profile.stage)
+	var phase: Dictionary = Phases.of(profile.tier)
+	box.add_child(UI.label(field.title, 40))
 	var night: Dictionary = profile.mode()
-	box.add_child(UI.label("강화된 적  ·  달 조각 +25%" if profile.chapel else "새벽까지 %d분을 버티세요" % Modes.minutes(night), 19))
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 6
-	box.add_child(gap)
+	var brief: String = "새벽까지 %d분을 버티세요" % Modes.minutes(night) if profile.stage == Stages.FOREST else field.note
+	if profile.tier > 0:
+		brief = "%s  ·  %s" % [phase.title, phase.note]
+	box.add_child(UI.label(brief, 18))
 	var lengths := _row(box, 8)
 	for i in Modes.MODES.size():
 		var chosen: bool = profile.long == (i == Modes.LONG)
-		_button(lengths, "Mode%d" % i, Modes.label(Modes.MODES[i]), _set_long.bind(i == Modes.LONG), 54, chosen)
+		_button(lengths, "Mode%d" % i, Modes.label(Modes.MODES[i]), _set_long.bind(i == Modes.LONG), 52, chosen).add_theme_font_size_override("font_size", 17)
+	var moon := _button(lengths, "Tier", phase.title + "  ›", _next_tier, 52, profile.tier > 0)
+	moon.add_theme_font_size_override("font_size", 17)
+	moon.accessibility_name = "난이도 " + phase.title
 	var stats := _row(box)
 	var section := UI.label("생존자 선택", 17, UI.GOLD)
 	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -178,29 +188,46 @@ func lobby() -> void:
 	best.add_theme_color_override("font_outline_color", Color("061320"))
 	best.add_theme_constant_override("outline_size", 5)
 	stats.add_child(best)
-	for index in range(4):
-		var locked: bool = index == 3 and not profile.owned.warden
+	for index in Roster.SURVIVORS.size():
+		var survivor: Dictionary = Roster.SURVIVORS[index]
+		var locked: bool = not survivor.key.is_empty() and not profile.owned[survivor.key]
 		var action: Callable = open.bind(1) if locked else hud._choose.bind(index)
-		var hero := _button(box, "Character%d" % index, "", action, 85)
+		var hero := _button(box, "Character%d" % index, "", action, HERO_ROW)
 		var content := _row(hero, 14)
 		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		content.offset_left = 12
 		content.offset_right = -18
 		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		content.add_child(_portrait(index, profile.equipped_skin(), 70))
+		var face := _portrait(survivor.sheet, profile.equipped_skin(), HERO_ROW - 8)
+		face.modulate = survivor.tint
+		content.add_child(face)
 		var copy := VBoxContainer.new()
 		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(copy)
-		copy.add_child(UI.label(HEROES[index], 21, UI.GOLD if locked else UI.INK))
-		copy.add_child(UI.label("달 조각 85개로 해금" if locked else "%s  ·  %s" % [ATTACKS[index], Traits.body(index)], 16, UI.MUTED))
+		copy.add_theme_constant_override("separation", 0)
+		copy.add_child(UI.label(survivor.name, 19, UI.GOLD if locked else UI.INK))
+		copy.add_child(UI.label("달 조각 %d개로 해금" % Profile.UNLOCKS[survivor.key] if locked else "%s  ·  %s" % [survivor.attack, Traits.body(index)], 15, UI.MUTED))
 		var arrow := UI.label("상점" if locked else "›", 17 if locked else 28, UI.GOLD)
 		arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		content.add_child(arrow)
 	_tabs()
 	var status: String = "%s   ·   %s" % [Profile.SKINS[profile.equipped_skin()], "쌍월의 칼날 장착" if profile.orbit else "기본 무기"]
 	box.add_child(UI.label(profile.error if not profile.error.is_empty() else status, 16, UI.MUTED))
+
+
+## Cycles through the difficulties opened so far.
+func _next_tier() -> void:
+	if profile.tiers_open == 0:
+		hud.cue(&"error")
+		lobby()
+		note = "새벽까지 생존하면 다음 난이도 '%s'이 열립니다." % Phases.of(1).title
+		box.add_child(UI.label(note, 16, UI.GOLD))
+		return
+	if profile.equip("tier", (profile.tier + 1) % (profile.tiers_open + 1)):
+		hud.cue(&"confirm")
+	lobby()
 
 
 func _set_long(long: bool) -> void:
@@ -288,8 +315,8 @@ func _confirm() -> void:
 		hud.cue(&"purchase")
 		if key == "ice":
 			preview = 1
-		if key == "warden":
-			note = "로비에서 황혼의 추적자를 선택할 수 있습니다."
+		if Roster.by_key(key) >= 0:
+			note = "로비에서 %s를 선택할 수 있습니다." % NAMES[key]
 	else:
 		note = "구매하지 못했습니다. 잔액을 확인해 주세요."
 		hud.cue(&"error")
@@ -317,21 +344,25 @@ func _toggle(key: String) -> void:
 
 
 func _gear() -> void:
-	var row := _row(box)
-	row.add_child(_portrait(3, profile.equipped_skin(), 111))
-	var text := UI.label("황혼의 추적자\n되돌아오는 원형 칼날로\n적을 두 번 공격합니다.", 18)
-	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(text)
-	if profile.owned.warden:
-		_button(box, "SelectWarden", "추적자로 전투 시작", hud._choose.bind(3), 70, true)
-	else:
-		_button(box, "warden", "추적자 해금   ·   85개", _offer.bind("warden"), 70)
+	box.add_child(UI.label("생존자", 18, UI.GOLD))
+	for index in Roster.SURVIVORS.size():
+		var survivor: Dictionary = Roster.SURVIVORS[index]
+		var key: String = survivor.key
+		if key.is_empty():
+			continue
+		var detail := "%s  ·  %s" % [survivor.attack, Traits.body(index)]
+		var offer: Button
+		if profile.owned[key]:
+			offer = _button(box, "Select" + key.capitalize(), "%s로 전투 시작\n%s" % [survivor.name, detail], hud._choose.bind(index), 74, true)
+		else:
+			offer = _button(box, key, "%s 해금   ·   %d개\n%s" % [survivor.name, Profile.UNLOCKS[key], detail], _offer.bind(key), 74, key == pending)
+		offer.add_theme_font_size_override("font_size", 17)
 	box.add_child(UI.label("보조 무기", 18, UI.GOLD))
-	box.add_child(UI.label("쌍월의 칼날이 주위를 돌며 적을 공격합니다.", 18))
+	box.add_child(UI.label("쌍월의 칼날이 주위를 돌며 적을 공격합니다.", 17))
 	if profile.owned.orbit:
-		_button(box, "ToggleOrbit", "쌍월의 칼날 해제" if profile.orbit else "쌍월의 칼날 장착", _toggle.bind("orbit"), 70, profile.orbit)
+		_button(box, "ToggleOrbit", "쌍월의 칼날 해제" if profile.orbit else "쌍월의 칼날 장착", _toggle.bind("orbit"), 66, profile.orbit)
 	else:
-		_button(box, "orbit", "쌍월의 칼날 해금   ·   75개", _offer.bind("orbit"), 70)
+		_button(box, "orbit", "쌍월의 칼날 해금   ·   75개", _offer.bind("orbit"), 66)
 
 
 func _show_skin(index: int) -> void:
@@ -360,19 +391,28 @@ func _skins() -> void:
 
 
 func _stages() -> void:
-	for i in range(2):
-		var selected: bool = profile.chapel == (i == 1)
+	var arts := {"forest": preload("res://assets/backgrounds/moonlit_forest.png"), "cathedral": preload("res://assets/backgrounds/cathedral.png")}
+	for i in Stages.STAGES.size():
+		var field: Dictionary = Stages.STAGES[i]
+		var selected: bool = profile.stage == i
 		var art := TextureRect.new()
-		art.custom_minimum_size.y = 96
+		art.custom_minimum_size.y = STAGE_ART
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		art.texture = preload("res://assets/backgrounds/moonlit_forest.png") if i == 0 else preload("res://assets/backgrounds/cathedral.png")
+		art.texture = arts[field.ground]
+		art.modulate = field.tint
 		box.add_child(art)
-		var title := "밤의 숲" if i == 0 else "폐허의 성당"
 		var suffix := "선택 중" if selected else "전장 선택"
-		var callback := _toggle.bind("chapel")
-		if i == 1 and not profile.owned.chapel:
-			suffix = "해금   ·   110개"
-			callback = _offer.bind("chapel")
-		_button(box, "Stage%d" % i, title + "     /     " + suffix, callback, 64, selected).disabled = selected
-	box.add_child(UI.label("성당은 적이 더 강하며 달 조각을 25% 더 줍니다.", 17, UI.MUTED))
+		var callback := _pick_stage.bind(i)
+		if not profile.stage_open(i):
+			suffix = "해금   ·   %d개" % Profile.UNLOCKS[field.key]
+			callback = _offer.bind(field.key)
+		var choice := _button(box, "Stage%d" % i, "%s     /     %s\n%s" % [field.title, suffix, field.note], callback, 62, selected)
+		choice.add_theme_font_size_override("font_size", 16)
+		choice.disabled = selected
+
+
+func _pick_stage(index: int) -> void:
+	preview = index
+	_toggle("stage")
+	preview = profile.equipped_skin()

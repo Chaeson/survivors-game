@@ -8,6 +8,7 @@ Godot 4.7 기반의 세로 화면 생존 액션 게임입니다. 기존 `vampire
 - 화면 아래쪽을 누른 채 드래그하면 이동하며, 가까운 적을 자동 공격합니다.
 - 적이 떨어뜨린 푸른 경험치를 모으면 3개 선택지 중 하나로 성장합니다. 생존자의 기본 공격 외에 무기를 3개까지 더 들 수 있고, 무기는 5레벨까지 오른 뒤 짝이 되는 능력을 갖추면 진화합니다. [무기와 진화 표](docs/progression.md#전투-중-무기와-진화)
 - 보스는 보물 상자를, 정예는 물약·자석·폭탄 중 하나를 떨어뜨립니다. 생존자 4명은 각자 고유 특성을 가집니다. [아이템과 특성 표](docs/progression.md#바닥-아이템과-보물-상자)
+- 전장 4곳과 난이도 4단계(초승달·반달·보름달·월식)가 있습니다. 새벽까지 생존하면 다음 난이도가 열립니다. [전장·난이도 표](docs/progression.md#전장)
 - 30초마다 적 레벨이 오릅니다. 숲의 10개 웨이브는 각기 다른 몬스터의 외형과 이동 모션을 사용합니다.
 - 45초부터 1분마다 보스가 출현합니다. 초반에는 가시숲의 군주, 후반에는 월식의 군주가 등장하며 5분을 버티면 승리합니다.
 - 로비에서 **짧은 밤(5분)**과 **긴 밤(12분)**을 고릅니다. 긴 밤은 무리가 1분마다 바뀌고 보스가 1분부터 90초마다 나오며, 마지막 1분에 붉은 달이 뜹니다. 아래의 시간 설명은 짧은 밤 기준입니다. [밤의 길이 표](docs/progression.md#밤의-길이)
@@ -137,6 +138,12 @@ godot --path . --resolution 1120x1176 --script tests/wardrobe.gd -- --screenshot
 # 숲과 성당을 각각 5분씩 가속 실행합니다.
 godot --headless --path . --fixed-fps 60 --script tests/soak.gd
 godot --headless --path . --fixed-fps 60 --script tests/soak.gd -- --chapel
+
+# 전장과 난이도 단계, 생존자 표를 검증합니다.
+godot --headless --path . --fixed-fps 60 --script tests/expansion.gd
+
+# 새 전장과 최고 난이도를 가속 실행합니다. --frost, --ember, --eclipse를 조합할 수 있습니다.
+godot --headless --path . --fixed-fps 60 --script tests/soak.gd -- --ember --eclipse
 
 # 긴 밤 12분을 가속 실행합니다. --focus를 붙이면 진화를 노리는 선택으로 진행합니다.
 godot --headless --path . --fixed-fps 60 --script tests/soak.gd -- --long --focus

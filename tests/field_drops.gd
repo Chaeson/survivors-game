@@ -4,6 +4,7 @@ extends SceneTree
 ## Add `-- --screenshots` with a window to save build/screenshots/drops*.png.
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
 const Traits = preload("res://scripts/hero_traits.gd")
+const Roster = preload("res://scripts/roster.gd")
 const Drops = preload("res://scripts/field_drops.gd")
 const STAGE = preload("res://scenes/main.tscn")
 var passed := 0
@@ -169,7 +170,7 @@ func _chests() -> void:
 
 
 func _traits() -> void:
-	check(Traits.TRAITS.size() == 4 and "20%" in Traits.summary(0), "Each survivor has a trait")
+	check(Traits.TRAITS.size() == Roster.SURVIVORS.size() and "20%" in Traits.summary(0), "Each survivor has a trait")
 	await begin(0)
 	check(hero.damage_scale == Traits.GUARD_SCALE and game.spells.haste == 1.0, "The guardian takes less damage")
 	hero.invulnerable_time = 0.0

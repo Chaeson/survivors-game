@@ -6,6 +6,9 @@ const GROVE := preload("res://assets/backgrounds/grove.png")
 const CATHEDRAL := preload("res://assets/backgrounds/cathedral.png")
 const RELICS := preload("res://assets/backgrounds/relics.png")
 var props: Texture2D = GROVE
+var stage_tint := Color.WHITE
+const GROUNDS := {"forest": [GROUND, 1152.0], "cathedral": [CATHEDRAL, 1000.0]}
+const PROPS := {"grove": GROVE, "relics": RELICS}
 const CELL := 270.0
 const PROP_SIZE := [208, 190, 87, 94, 152, 98, 119, 88, 173]
 const ORIGIN_PROPS := {
@@ -36,10 +39,14 @@ func _process(_delta: float) -> void:
 	_refresh()
 
 
-func enter_chapel() -> void:
-	props = RELICS
-	$Ground.texture = CATHEDRAL
-	$Ground.scale = Vector2.ONE * (1000.0 / CATHEDRAL.get_width())
+## Dress the field for a stage from stages.gd.
+func enter(stage: Dictionary) -> void:
+	var ground: Array = GROUNDS[stage.ground]
+	props = PROPS[stage.props]
+	stage_tint = stage.tint
+	$Ground.texture = ground[0]
+	$Ground.scale = Vector2.ONE * (float(ground[1]) / ground[0].get_width())
+	$Ground.modulate = stage_tint
 	_radius = Vector2i.ZERO
 	_refresh()
 
@@ -79,6 +86,6 @@ func _draw() -> void:
 			var piece := props.get_size() / 3.0
 			var source := Rect2(Vector2(index % 3, floori(index / 3.0)) * piece, piece)
 			var tint := Color("9fb9c6") if index != 5 else Color("dce1db")
-			draw_texture_rect_region(props, rect, source, tint)
+			draw_texture_rect_region(props, rect, source, tint * stage_tint)
 			if index == 5:
 				draw_texture_rect(_lantern_light, rect.grow(-length * 0.12), false)

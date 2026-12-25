@@ -16,6 +16,9 @@ const SHAKE_BIG_KILL := 0.45
 const SHAKE_BOSS := 0.7
 const SHAKE_MOON := 0.85
 const Modes = preload("res://scripts/run_modes.gd")
+const Stages = preload("res://scripts/stages.gd")
+const Phases = preload("res://scripts/moon_phases.gd")
+const Roster = preload("res://scripts/roster.gd")
 const Traits = preload("res://scripts/hero_traits.gd")
 const FieldDrops = preload("res://scripts/field_drops.gd")
 ## Every third chest holds three rewards instead of one.
@@ -59,6 +62,9 @@ var character_selected := false
 ## Length and pacing of this night; fixed when the run starts.
 var mode: Dictionary = Modes.MODES[Modes.SHORT]
 var next_boss_time := 45.0
+## Enemy multipliers for this run, from the stage, the difficulty and the night length.
+var rules := {}
+var stage: Dictionary = Stages.STAGES[Stages.FOREST]
 var best_time := 0.0
 var pending_levels: Array[int] = []
 var state := "menu"
@@ -131,7 +137,7 @@ func _process(delta: float) -> void:
 		var boss_level := _enemy_level() + 1
 		_spawn_enemy(boss_level, true)
 		next_boss_time += mode.boss_interval
-		hud.banner_label.text = "%s 출현" % Bestiary.boss_name(boss_level, profile.chapel)
+		hud.banner_label.text = "%s 출현" % Bestiary.boss_name(boss_level, profile.stage)
 		sound.play(&"boss")
 		fx.shake(SHAKE_BOSS)
 		banner_time = 4.0
@@ -163,35 +169,26 @@ func _notification(what: int) -> void:
 			pause_game()
 
 func _select_character(selected_weapon_type: int) -> void:
-	if state != "menu" or selected_weapon_type < 0 or selected_weapon_type > 3:
+	if state != "menu" or selected_weapon_type < 0 or selected_weapon_type >= Roster.SURVIVORS.size():
 		return
-	if selected_weapon_type == 3 and not profile.owned.warden:
+	var survivor: Dictionary = Roster.of(selected_weapon_type)
+	if not survivor.key.is_empty() and not profile.owned[survivor.key]:
 		return
 	character_selected = true
 	hero = selected_weapon_type
 	_apply_trait()
 	var costume: int = profile.equipped_skin()
-	player.configure_loadout(selected_weapon_type, GENERATED_SHEET_PATH, costume)
+	player.configure_loadout(survivor.sheet, GENERATED_SHEET_PATH, costume)
+	player.visual.modulate = survivor.tint
 	if costume > 0:
 		var trail := FootTrail.new()
 		trail.skin = costume
 		player.add_child(trail)
-	match selected_weapon_type:
-		0:
-			damage = 30
-			fire_interval = 0.50
-			player.max_health = 140
-			player.health = 140
-		1:
-			damage = 14
-			fire_interval = 0.55
-		2:
-			damage = 9
-			shot_count = 3
-			fire_interval = 0.85
-		3:
-			damage = 17
-			fire_interval = 0.96
+	damage = survivor.damage
+	fire_interval = survivor.interval
+	shot_count = survivor.shots
+	player.max_health += survivor.health
+	player.health = player.max_health
 	damage += profile.ranks.power
 	player.max_health += 8 * profile.ranks.heart
 	player.health = player.max_health
@@ -199,9 +196,12 @@ func _select_character(selected_weapon_type: int) -> void:
 	player.magnet_radius += 12 * profile.ranks.pull
 	if profile.orbit:
 		player.add_child(Orbit.new())
-	if profile.chapel:
-		$World/ForestFloor.enter_chapel()
+	stage = Stages.of(profile.stage)
+	$World/ForestFloor.enter(stage)
 	mode = profile.mode()
+	var phase: Dictionary = Phases.of(profile.tier)
+	rules = {"health": stage.health * phase.health, "speed": stage.speed * phase.speed,
+		"damage": phase.damage, "toughness": mode.toughness}
 	player.xp_growth = mode.xp_growth
 	next_boss_time = mode.boss_first
 	player.show()
@@ -209,7 +209,7 @@ func _select_character(selected_weapon_type: int) -> void:
 	state = "playing"
 	joystick.enabled = true
 	get_tree().paused = false
-	sound.music(&"chapel" if profile.chapel else &"forest")
+	sound.music(stage.music)
 
 func _update_blood_moon() -> void:
 	if not blood_moon:
@@ -278,7 +278,7 @@ func _spawn_enemy(level: int, boss: bool, angle := -1.0) -> void:
 	var direction := Vector2.RIGHT.rotated(angle)
 	var edge := minf(view_size.x / maxf(absf(direction.x), 0.01), view_size.y / maxf(absf(direction.y), 0.01)) * 0.5
 	var point: Vector2 = player.position + direction * (edge + randf_range(85, 140))
-	var elite := not boss and randf() < Bestiary.elite_chance(Modes.pace(mode, elapsed))
+	var elite := not boss and randf() < Bestiary.elite_chance(Modes.pace(mode, elapsed)) * float(stage.elite)
 	_add_enemy(level, boss, elite, point)
 
 func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
@@ -287,7 +287,7 @@ func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
 	enemy.died.connect(_on_enemy_died.bind(boss, elite and not boss), CONNECT_DEFERRED)
 	enemy.struck.connect(_on_enemy_struck.bind(enemy))
 	enemies.add_child(enemy)
-	enemy.setup(player, level, boss, elite, profile.chapel, mode.toughness)
+	enemy.setup(player, level, boss, elite, profile.stage, rules)
 	if blood_moon:
 		enemy.moon_speed = MOON_SPEED
 

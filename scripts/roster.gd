@@ -1,0 +1,27 @@
+extends RefCounted
+## Every playable survivor. `sheet` is the sprite sheet (and weapon animation) it uses.
+## A new survivor is one more row here, a trait in hero_traits.gd and its own sheet:
+## do not ship one that only recolours an existing survivor.
+## `key` is the unlock in the profile ("" = always open).
+
+const SURVIVORS := [
+	{"name": "검의 수호자", "attack": "검 휘두르기", "key": "", "sheet": 0, "tint": Color.WHITE,
+		"damage": 30, "interval": 0.50, "shots": 1, "health": 40},
+	{"name": "별빛 사냥꾼", "attack": "빠른 마법탄", "key": "", "sheet": 1, "tint": Color.WHITE,
+		"damage": 14, "interval": 0.55, "shots": 1, "health": 0},
+	{"name": "달의 마도사", "attack": "세 갈래 마법", "key": "", "sheet": 2, "tint": Color.WHITE,
+		"damage": 9, "interval": 0.85, "shots": 3, "health": 0},
+	{"name": "황혼의 추적자", "attack": "돌아오는 칼날", "key": "warden", "sheet": 3, "tint": Color.WHITE,
+		"damage": 17, "interval": 0.96, "shots": 1, "health": 0},
+]
+
+
+static func of(index: int) -> Dictionary:
+	return SURVIVORS[clampi(index, 0, SURVIVORS.size() - 1)]
+
+
+static func by_key(key: String) -> int:
+	for i in SURVIVORS.size():
+		if not key.is_empty() and SURVIVORS[i].key == key:
+			return i
+	return -1

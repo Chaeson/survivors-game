@@ -1,6 +1,8 @@
 extends RefCounted
 ## All progress is local and earned by playing. Nothing here is sold.
 const Modes = preload("res://scripts/run_modes.gd")
+const Stages = preload("res://scripts/stages.gd")
+const Phases = preload("res://scripts/moon_phases.gd")
 const PATH := "user://moon_profile.cfg"
 const LEGACY := "user://survival_record.cfg"
 const UPGRADES := {
@@ -9,7 +11,7 @@ const UPGRADES := {
 	"stride": ["바람의 발걸음", "이동 속도 +6", 20],
 	"pull": ["별의 인력", "수집 범위 +12", 15],
 }
-const UNLOCKS := {"warden": 85, "ice": 60, "orbit": 75, "chapel": 110}
+const UNLOCKS := {"warden": 85, "ice": 60, "orbit": 75, "chapel": 110, "frost": 140, "ember": 170}
 const MAX_RANK := 5
 const SKINS := ["기본 의상", "서리꽃", "새벽의 망토", "붉은 달"]
 var path := ""
@@ -20,9 +22,19 @@ var long_best := 0.0
 ## The long night is selected.
 var long := false
 var ranks := {"power": 0, "heart": 0, "stride": 0, "pull": 0}
-var owned := {"warden": false, "ice": false, "orbit": false, "chapel": false}
+var owned := {"warden": false, "ice": false, "orbit": false, "chapel": false, "frost": false, "ember": false}
 var skin := 0
-var chapel := false
+## Selected battlefield, an index into Stages.STAGES.
+var stage := 0
+## Kept for the many places that only ask "is this the chapel".
+var chapel: bool:
+	get:
+		return stage == Stages.CHAPEL
+	set(value):
+		stage = Stages.CHAPEL if value else Stages.FOREST
+## Selected difficulty and the hardest one opened so far (indexes into Phases.PHASES).
+var tier := 0
+var tiers_open := 0
 var orbit := false
 var chapel_won := false
 var serial := 0
@@ -58,7 +70,12 @@ func _apply(data: Dictionary) -> void:
 	for key in owned:
 		owned[key] = data.owned.get(key, false) == true
 	skin = clampi(int(data.get("skin", 0)), 0, SKINS.size() - 1)
-	chapel = owned.chapel and data.get("chapel", false)
+	# Saves from before stages were numbered only stored the chapel flag.
+	stage = clampi(int(data.get("stage", Stages.CHAPEL if data.get("chapel", false) == true else Stages.FOREST)), 0, Stages.STAGES.size() - 1)
+	if not stage_open(stage):
+		stage = Stages.FOREST
+	tiers_open = clampi(int(data.get("tiers_open", 0)), 0, Phases.LAST)
+	tier = clampi(int(data.get("tier", 0)), 0, tiers_open)
 	orbit = owned.orbit and data.get("orbit", false)
 	chapel_won = owned.chapel and data.get("chapel_won", false) == true
 	serial = maxi(0, int(data.get("serial", 0)))
@@ -66,7 +83,7 @@ func _apply(data: Dictionary) -> void:
 
 func _snapshot() -> Dictionary:
 	return {"shards": shards, "best": best, "long_best": long_best, "long": long, "ranks": ranks.duplicate(), "owned": owned.duplicate(),
-		"skin": skin, "chapel": chapel, "orbit": orbit, "chapel_won": chapel_won, "serial": serial}
+		"skin": skin, "stage": stage, "chapel": chapel, "tier": tier, "tiers_open": tiers_open, "orbit": orbit, "chapel_won": chapel_won, "serial": serial}
 
 
 func _commit(previous: Dictionary) -> bool:
@@ -106,8 +123,8 @@ func purchase(key: String) -> bool:
 		owned[key] = true
 		if key == "ice":
 			skin = 1
-		if key == "chapel":
-			chapel = true
+		if Stages.by_key(key) >= 0:
+			stage = Stages.by_key(key)
 		if key == "orbit":
 			orbit = true
 	return _commit(previous)
@@ -120,6 +137,11 @@ func can_wear(index: int) -> bool:
 ## True once any night has been survived to dawn.
 func dawn_seen() -> bool:
 	return best >= Modes.MODES[Modes.SHORT].duration or long_best >= Modes.MODES[Modes.LONG].duration
+
+
+func stage_open(index: int) -> bool:
+	var key: String = Stages.of(index).key
+	return key.is_empty() or owned[key]
 
 
 func mode() -> Dictionary:
@@ -141,6 +163,10 @@ func equip(key: String, index := 0) -> bool:
 		skin = index
 	elif key == "chapel" and owned.chapel:
 		chapel = not chapel
+	elif key == "stage" and stage_open(index):
+		stage = index
+	elif key == "tier" and index >= 0 and index <= tiers_open:
+		tier = index
 	elif key == "long":
 		long = not long
 	elif key == "orbit" and owned.orbit:
@@ -169,9 +195,11 @@ func settle(seconds: float, kills: int, won: bool) -> int:
 	else:
 		best = maxf(best, reached)
 	var gain := floori(seconds / 3.0) + floori(kills / 3.0) + (int(night.win_bonus) if won else 0)
+	gain += floori(gain * (float(Stages.of(stage).bonus) + float(Phases.of(tier).bonus)))
 	if chapel:
-		gain += floori(gain * 0.25)
 		chapel_won = chapel_won or won
+	if won:
+		tiers_open = maxi(tiers_open, mini(tier + 1, Phases.LAST))
 	shards += gain
 	serial += 1
 	return gain if _commit(previous) else 0

@@ -82,6 +82,8 @@ func _run() -> void:
 	root.add_child(game)
 	game.set_process(false)
 	game.hud._choose(1)
+	# Exact damage is checked below, so the hunter's random double damage is switched off.
+	game.hero = -1
 	var hero = game.player
 	var spells = game.spells
 	await process_frame
