@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 signal died
 signal hurt
+signal blocked
 signal health_changed(current: int, maximum: int)
 signal xp_changed(current: int, required: int, level: int)
 signal leveled_up(level: int)
@@ -81,6 +82,7 @@ func take_damage(amount: int, use_invulnerability := true) -> void:
 		ward_cooldown = 14.0
 		invulnerable_time = 0.45
 		queue_redraw()
+		blocked.emit()
 		return
 
 	health = maxi(0, health - amount)

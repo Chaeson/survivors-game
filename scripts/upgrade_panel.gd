@@ -1,6 +1,7 @@
 extends Control
 
 signal upgrade_selected(upgrade_id: String)
+signal rerolled
 
 const UI = preload("res://scripts/game_theme.gd")
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
@@ -102,6 +103,7 @@ func _choose_card(card: Button, id: String) -> void:
 
 func _reroll() -> void:
 	if visible and upgrades.reroll():
+		rerolled.emit()
 		_refresh()
 
 

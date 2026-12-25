@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="6_touch"]
 [ext_resource type="Script" path="res://scripts/forest_threats.gd" id="8_threats"]
 [ext_resource type="Script" path="res://scripts/moon_spells.gd" id="9_spells"]
+[ext_resource type="Script" path="res://scripts/sound.gd" id="10_sound"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shade"]
 resource_local_to_scene = true
@@ -33,6 +34,9 @@ colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.75, 1, 1, 1, 0.35, 1, 1, 1, 0)
 [node name="Main" type="Node2D"]
 process_mode = 3
 script = ExtResource("1_main")
+
+[node name="Sound" type="Node" parent="."]
+script = ExtResource("10_sound")
 
 [node name="World" type="Node2D" parent="."]
 process_mode = 1

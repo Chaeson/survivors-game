@@ -77,6 +77,7 @@ func _run() -> void:
 	game.set_process(false)
 	hud = game.hud
 	await capture("lobby")
+	press("Settings")
 	press("Privacy")
 	await capture("privacy")
 	check("기기에 저장" in hud.overlay.find_child("Information", true, false).text, "Privacy policy opens offline")

@@ -11,6 +11,7 @@ Godot 4.7 기반의 세로 화면 생존 액션 게임입니다. 기존 `vampire
 - 45초부터 1분마다 보스가 출현합니다. 초반에는 가시숲의 군주, 후반에는 월식의 군주가 등장하며 5분을 버티면 승리합니다.
 - 달빛 숲의 나무, 돌기둥과 석등은 자유롭게 통과할 수 있습니다.
 - 우측 상단 버튼으로 일시정지합니다. 앱을 벗어날 때도 전투가 멈춥니다.
+- 로비 상단이나 일시정지 화면의 **설정**에서 배경음악과 효과음 음량, 진동을 조절합니다. 설정은 기기 내 `user://settings.cfg`에 저장합니다.
 - 전투가 끝나면 결과와 달 조각을 확인하고 로비에서 다음 전투를 준비합니다.
 - Mac에서는 WASD 또는 방향키, 마우스 드래그, Esc 일시정지를 지원합니다.
 
@@ -115,6 +116,9 @@ godot --path . --resolution 540x1170 --script tests/progression.gd -- --screensh
 # 전투 중 업그레이드 17종의 뽑기 규칙과 효과를 검증합니다.
 godot --headless --path . --fixed-fps 60 --script tests/run_upgrades.gd
 
+# 설정 저장, 모든 음원 파일, 사건별 효과음과 설정 화면을 검증합니다.
+godot --headless --path . --fixed-fps 60 --script tests/audio.gd
+
 # 기본 의상을 포함해 16종의 동작, 윤곽선과 전투 판정을 비교합니다.
 godot --headless --path . --script tests/wardrobe.gd
 godot --path . --resolution 1120x1176 --script tests/wardrobe.gd -- --screenshots
@@ -138,9 +142,10 @@ godot --headless --path . --fixed-fps 60 --script tests/soak.gd -- --chapel
 - [폐허의 성당과 황혼의 추적자 제작 기록](docs/chapel-art.md)
 - [기본 의상 외 12벌의 캐릭터별 원본과 생성 요청](docs/wardrobe-art.md)
 - `scripts/moon_lodge.gd`와 `scripts/moon_profile.gd`가 로비와 저장을 담당합니다.
+- `scripts/sound.gd`가 배경음악과 효과음을, `scripts/game_settings.gd`가 음량과 진동 설정을 담당합니다. `scripts/run_upgrades.gd`와 `scripts/moon_spells.gd`는 전투 중 업그레이드와 주문입니다.
 - `scripts/lpc_animated_sprite.gd`: 기존 LPC 스프라이트 호환 경로.
 - `assets/fonts/`: Noto Sans KR 및 SIL Open Font License.
 - `assets/sprites/player/survivors/`에는 생존자 4종의 투명 4×4 시트가 있습니다. [기본 생존자 3종](docs/character-art.md)과 [황혼의 추적자](docs/chapel-art.md)의 제작 기록을 확인할 수 있습니다.
 - 기존 LPC 파일과 사용자 작업은 유지했습니다. 모바일 작업 전 주요 파일의 로컬 사본은 `.build-tools/before-mobile/`에 있습니다.
 
-현재 버전은 플레이 가능한 프로토타입입니다. 사운드, 전투 도중 저장 및 이어하기, Android 스토어 배포는 이후 개발 범위입니다.
+현재 버전은 플레이 가능한 프로토타입입니다. 전투 도중 저장 및 이어하기, Android 스토어 배포는 이후 개발 범위입니다. 배경음악 4곡과 효과음 33개는 모두 CC0 음원이며 [오디오 출처](credits/AUDIO_CREDITS.md)에 기록했습니다.

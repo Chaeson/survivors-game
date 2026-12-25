@@ -5,6 +5,10 @@ const Profile = preload("res://scripts/moon_profile.gd")
 const Orbit = preload("res://scripts/orbit_blades.gd")
 const FootTrail = preload("res://scripts/foot_trail.gd")
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
+const Settings = preload("res://scripts/game_settings.gd")
+const HURT_BUZZ_MS := 35
+const DEATH_BUZZ_MS := 120
+const BIG_KILL_XP := 10
 const RUN_DURATION := 300.0
 const BLOOD_MOON_START := RUN_DURATION - 30.0
 const MOON_SPEED := 1.1
@@ -28,6 +32,7 @@ const GENERATED_SHEET_PATH := "res://assets/sprites/player/lpc/player_sheet.png"
 @onready var world: Node2D = $World
 @onready var threats = $World/Threats
 @onready var spells = $World/Spells
+@onready var sound = $Sound
 
 var upgrades := RunUpgrades.new()
 var surge_count := 0
@@ -50,13 +55,20 @@ var aura_level := 0
 var aura_timer := 0.0
 var blood_moon := false
 var profile := Profile.new()
+var settings := Settings.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Engine.max_fps = 60
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	spells.upgrades = upgrades
+	spells.cast.connect(sound.play)
 	upgrade_panel.upgrades = upgrades
+	upgrade_panel.rerolled.connect(sound.play.bind(&"reroll"))
+	settings.load_settings(Settings.PATH if save_records else "")
+	sound.attach(settings)
+	hud.sound = sound
+	hud.settings = settings
 	threats.summon_requested.connect(_summon_spirits)
 	player.mobile_input = joystick
 	player.hide()
@@ -64,6 +76,8 @@ func _ready() -> void:
 	player.xp_changed.connect(hud.update_xp)
 	player.leveled_up.connect(_on_player_leveled_up)
 	player.died.connect(_on_player_died)
+	player.hurt.connect(_on_player_hurt)
+	player.blocked.connect(sound.play.bind(&"ward"))
 	upgrade_panel.upgrade_selected.connect(_on_upgrade_selected)
 	hud.character_selected.connect(_select_character)
 	hud.pause_requested.connect(pause_game)
@@ -74,6 +88,7 @@ func _ready() -> void:
 	best_time = profile.best
 	get_tree().paused = true
 	hud.show_start(best_time)
+	sound.music(&"lobby")
 	hud.update_health(player.health, player.max_health)
 	hud.update_xp(player.xp, player.xp_required, player.level)
 
@@ -97,6 +112,7 @@ func _process(delta: float) -> void:
 		_spawn_enemy(boss_level, true)
 		next_boss_time += BOSS_INTERVAL
 		hud.banner_label.text = "%s 출현" % Bestiary.boss_name(boss_level, profile.chapel)
+		sound.play(&"boss")
 		banner_time = 4.0
 	if spawn_timer <= 0.0:
 		_spawn_wave()
@@ -111,6 +127,7 @@ func _process(delta: float) -> void:
 	# Add projectile physics bodies outside gem collision callbacks.
 	if spells.collected_gems >= 8:
 		spells.collected_gems -= 8
+		sound.play(&"burst")
 		for i in 8:
 			var star = _shoot(Vector2.RIGHT.rotated(i * TAU / 8.0), &"magic", 16, 0)
 			star.modulate = Color("98faff")
@@ -173,11 +190,14 @@ func _select_character(selected_weapon_type: int) -> void:
 	state = "playing"
 	joystick.enabled = true
 	get_tree().paused = false
+	sound.music(&"chapel" if profile.chapel else &"forest")
 
 func _update_blood_moon() -> void:
 	if not blood_moon:
 		blood_moon = true
 		hud.show_blood_moon()
+		sound.play(&"blood_moon")
+		sound.music(&"finale")
 		banner_time = 4.0
 		for enemy in enemies.get_children():
 			enemy.moon_speed = MOON_SPEED
@@ -245,6 +265,7 @@ func _add_enemy(level: int, boss: bool, elite: bool, point: Vector2) -> void:
 	var enemy = enemy_scene.instantiate()
 	enemy.position = point
 	enemy.died.connect(_on_enemy_died, CONNECT_DEFERRED)
+	enemy.struck.connect(sound.play.bind(&"hit"))
 	enemies.add_child(enemy)
 	enemy.setup(player, level, boss, elite, profile.chapel)
 	if blood_moon:
@@ -267,6 +288,7 @@ func _fire_at_nearest_enemy() -> void:
 		direction = Vector2.RIGHT
 	player.play_attack(direction)
 	var style: StringName = player.weapon_projectile_style()
+	sound.play(style)
 	if upgrades.rank("surge"):
 		surge_count = (surge_count + 1) % 4
 	var charged := upgrades.rank("surge") > 0 and surge_count == 0
@@ -299,6 +321,7 @@ func _on_enemy_died(enemy_position: Vector2, xp_value: int) -> void:
 		return
 	kills += 1
 	spells.on_kill()
+	sound.play(&"slay" if xp_value >= BIG_KILL_XP else &"kill")
 	# Merge at the cap so dropped experience is retained.
 	if pickups.get_child_count() >= MAX_PICKUPS:
 		for pickup in pickups.get_children():
@@ -313,9 +336,15 @@ func _on_enemy_died(enemy_position: Vector2, xp_value: int) -> void:
 
 func _on_xp_collected(value: int) -> void:
 	if not game_over:
+		sound.gem()
 		player.add_xp(spells.collect_xp(value))
 
+func _on_player_hurt() -> void:
+	sound.play(&"hurt")
+	settings.buzz(HURT_BUZZ_MS)
+
 func _on_player_leveled_up(level: int) -> void:
+	sound.play(&"level_up")
 	pending_levels.append(level)
 	if state == "playing":
 		_show_next_upgrade()
@@ -330,6 +359,7 @@ func _show_next_upgrade() -> void:
 func _on_upgrade_selected(upgrade_id: String) -> void:
 	if state != "upgrade" or not upgrades.acquire(upgrade_id):
 		return
+	sound.play(&"card")
 	match upgrade_id:
 		"damage": damage += 6
 		"fire_rate": fire_interval = maxf(0.18, fire_interval * 0.84)
@@ -350,12 +380,14 @@ func pause_game() -> void:
 	get_tree().paused = true
 	joystick.reset()
 	joystick.enabled = false
+	sound.play(&"pause")
 	hud.show_pause(upgrades.summary())
 
 func resume_game() -> void:
 	if state != "paused":
 		return
 	hud.close_overlay()
+	sound.play(&"resume")
 	state = "playing"
 	joystick.enabled = true
 	get_tree().paused = false
@@ -372,6 +404,9 @@ func _on_player_died() -> void:
 		joystick.enabled = false
 		get_tree().paused = true
 		player.visual.process_mode = Node.PROCESS_MODE_ALWAYS
+		sound.music(&"")
+		sound.play(&"defeat")
+		settings.buzz(DEATH_BUZZ_MS)
 		player.play_death()
 		await player.death_animation_finished
 		_finish_run(false)
@@ -387,6 +422,8 @@ func _finish_run(won: bool) -> void:
 	best_time = maxf(best_time, elapsed)
 	var prizes: PackedStringArray = profile.prizes(won)
 	var gain := profile.settle(elapsed, kills, won)
+	sound.music(&"")
+	sound.play(&"victory" if won else &"coins")
 	hud.show_result(won, elapsed, kills, player.level, best_time, gain, prizes)
 
 func _enemy_level() -> int:

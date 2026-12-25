@@ -6,6 +6,8 @@ const ICE := Color("87ddff")
 const BOLT := Color("b6a0ff")
 const THORNS := Color("ff9d80")
 
+signal cast(id: StringName)
+
 @onready var player = %Player
 @onready var enemies: Node2D = %Enemies
 
@@ -31,11 +33,13 @@ func tick(delta: float) -> void:
 		if frost_time <= 0:
 			frost_time = 5.0
 			pulse(210, 0, ICE)
+			cast.emit(&"frost")
 
 
 func _on_hurt() -> void:
 	if upgrades.rank("thorns"):
 		pulse(135, 32, THORNS)
+		cast.emit(&"thorns")
 
 
 func on_kill() -> void:
@@ -46,6 +50,7 @@ func on_kill() -> void:
 		feast_kills = 0
 		if player.health < player.max_health:
 			player.heal(5)
+			cast.emit(&"heal")
 			ring(45, Color("75f5a4"))
 
 
@@ -107,6 +112,8 @@ func chain_lightning() -> bool:
 		_bolt(point, nearest.global_position)
 		point = nearest.global_position
 		nearest.take_damage(24)
+	if not struck.is_empty():
+		cast.emit(&"chain")
 	return not struck.is_empty()
 
 

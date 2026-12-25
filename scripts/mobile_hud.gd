@@ -8,7 +8,13 @@ signal restart_requested
 const UI = preload("res://scripts/game_theme.gd")
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 const SAFE = preload("res://scripts/safe_area.gd")
+const VOLUME_STEP := 0.1
 var profile
+var sound
+var settings
+var pause_summary := ""
+var settings_back: Callable
+var settings_info: Callable
 var lodge := preload("res://scripts/moon_lodge.gd").new()
 var health_label: Label
 var health_bar: ProgressBar
@@ -164,7 +170,67 @@ func close_overlay() -> void:
 	overlay = null
 
 
+func cue(id: StringName) -> void:
+	if sound != null:
+		sound.play(id)
+
+
+## `info` adds a link to the privacy policy. The pause screen leaves it out.
+func show_settings(back: Callable, info := Callable()) -> void:
+	settings_back = back
+	settings_info = info
+	_render_settings()
+
+
+func _render_settings() -> void:
+	_new_overlay()
+	_heading("SETTINGS", "설정", "소리와 진동을 조절합니다.")
+	_volume_row("배경음악", "Music", settings.music, settings.set_music)
+	_volume_row("효과음", "Sfx", settings.sfx, settings.set_sfx)
+	var buzz := UI.button("진동     /     " + ("켜짐" if settings.haptics else "꺼짐"), func():
+		settings.set_haptics(not settings.haptics)
+		settings.buzz(40)
+		_render_settings(), 70)
+	buzz.name = "Haptics"
+	overlay_box.add_child(buzz)
+	if not OS.has_feature("mobile"):
+		overlay_box.add_child(UI.label("진동은 휴대전화에서만 작동합니다.", 16, UI.MUTED))
+	if settings_info.is_valid():
+		var policy := UI.button("개인정보 처리방침", settings_info, 62)
+		policy.name = "Privacy"
+		overlay_box.add_child(policy)
+	var done := UI.button("돌아가기", settings_back, 70)
+	done.name = "SettingsBack"
+	overlay_box.add_child(done)
+
+
+func _volume_row(title: String, id: String, level: float, change: Callable) -> void:
+	overlay_box.add_child(UI.label("%s   %d%%" % [title, roundi(level * 100.0)], 19))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	overlay_box.add_child(row)
+	for step in [-VOLUME_STEP, VOLUME_STEP]:
+		var quieter: bool = step < 0.0
+		var button := UI.button("−" if quieter else "+", func():
+			change.call(level + step)
+			_render_settings(), 62)
+		button.name = id + ("Down" if quieter else "Up")
+		button.custom_minimum_size.x = 78
+		button.disabled = level <= 0.0 if quieter else level >= 1.0
+		button.accessibility_name = "%s %s" % [title, "줄이기" if quieter else "키우기"]
+		row.add_child(button)
+		if quieter:
+			var bar := _bar(14)
+			bar.name = id + "Level"
+			bar.max_value = 1.0
+			bar.value = level
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(bar)
+
+
 func show_pause(upgrade_summary := "") -> void:
+	pause_summary = upgrade_summary
 	_new_overlay()
 	_heading("TAKE A BREATH", "잠시 쉬어가기", "숲은 기다려 줍니다." if upgrade_summary.is_empty() else "이번 전투에서 얻은 능력")
 	if not upgrade_summary.is_empty():
@@ -172,6 +238,9 @@ func show_pause(upgrade_summary := "") -> void:
 		powers.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		overlay_box.add_child(powers)
 	overlay_box.add_child(UI.button("계속하기", func(): resume_requested.emit()))
+	var options := UI.button("설정", func(): show_settings(show_pause.bind(pause_summary)))
+	options.name = "Settings"
+	overlay_box.add_child(options)
 	overlay_box.add_child(UI.button("처음부터 다시", func(): restart_requested.emit()))
 
 

@@ -60,10 +60,10 @@ func _title(text: String) -> void:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(title)
 	if page == -1:
-		var policy := _button(row, "Privacy", "개인정보 처리방침", _privacy, 52)
-		policy.add_theme_font_size_override("font_size", 16)
-		policy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		policy.flat = true
+		var options := _button(row, "Settings", "설정", hud.show_settings.bind(lobby, _privacy), 52)
+		options.add_theme_font_size_override("font_size", 16)
+		options.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		options.flat = true
 	var wallet := PanelContainer.new()
 	var frame := UI.panel(Color("0e202bf2"), Color("447075"))
 	frame.set_content_margin_all(6)
@@ -261,6 +261,7 @@ func _offer(key: String) -> void:
 	var cost: int = profile.price(key)
 	if cost > profile.shards:
 		note = "달 조각 %d개가 더 필요합니다." % (cost - profile.shards)
+		hud.cue(&"error")
 	elif cost > 0:
 		pending = key
 	_render()
@@ -271,12 +272,14 @@ func _confirm() -> void:
 	pending = ""
 	if profile.purchase(key):
 		note = "다음 전투부터 적용됩니다."
+		hud.cue(&"purchase")
 		if key == "ice":
 			preview = 1
 		if key == "warden":
 			note = "로비에서 황혼의 추적자를 선택할 수 있습니다."
 	else:
 		note = "구매하지 못했습니다. 잔액을 확인해 주세요."
+		hud.cue(&"error")
 	_render()
 
 
@@ -296,6 +299,7 @@ func _toggle(key: String) -> void:
 	pending = ""
 	if profile.equip(key, preview):
 		note = "선택을 저장했습니다."
+		hud.cue(&"confirm")
 	_render()
 
 

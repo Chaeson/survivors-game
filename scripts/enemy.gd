@@ -3,6 +3,7 @@ extends CharacterBody2D
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 
 signal died(position: Vector2, value: int)
+signal struck
 
 @export var speed := 92.0
 @export var max_health := 18
@@ -151,6 +152,7 @@ func take_damage(amount: int) -> void:
 			if chill_time <= 0:
 				sprite.modulate = Color(1.5, 0.78, 0.74)
 			special_cooldown = minf(special_cooldown, 1.0)
+		struck.emit()
 		hit_flash_time = 0.09
 		sprite.self_modulate = Color(2.1, 0.85, 0.72)
 		sprite.pause()
