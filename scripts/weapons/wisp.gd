@@ -1,12 +1,12 @@
 extends Node2D
 ## Firefly weapon: a small light that curves toward the nearest enemy and bursts on it.
+const Art = preload("res://scripts/fx_art.gd")
 
 const SPEED := 340.0
 const TURN := 7.0
 const LIFE := 2.2
 const REACH := 22.0
 const TRAIL := 7
-const GLOW := Color("d8ff8f")
 
 var enemies: Node2D
 var damage := 14
@@ -58,6 +58,5 @@ func _nearest() -> Node2D:
 func _draw() -> void:
 	for i in trail.size():
 		var fade := 1.0 - float(i + 1) / (TRAIL + 1)
-		draw_circle(to_local(trail[i]), 4.0 * fade, Color(GLOW, 0.5 * fade))
-	draw_circle(Vector2.ZERO, 9.0, Color(GLOW, 0.25))
-	draw_circle(Vector2.ZERO, 4.5, Color("ffffe6"))
+		Art.stamp(self, Art.WISP, to_local(trail[i]), 16.0 * fade, Color(1, 1, 1, 0.5 * fade))
+	Art.stamp(self, Art.WISP, Vector2(0, -4), 40.0)

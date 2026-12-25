@@ -2,8 +2,11 @@ extends Node2D
 ## Feedback that makes hits land: kill bursts, camera shake and a hurt flash.
 ## Lives in the World so everything here freezes with the battle. Nothing changes gameplay.
 ## The flash is drawn on the interface layer, above the forest shade that darkens the world.
+const Art = preload("res://scripts/fx_art.gd")
 
 const MAX_BURSTS := 20
+## Particle size as a fraction of the spark picture.
+const SPARK_SCALE := 0.14
 const BURST_LIFE := 0.45
 const SHAKE_PIXELS := 13.0
 const SHAKE_DECAY := 2.6
@@ -78,8 +81,9 @@ func burst(at: Vector2, big := false) -> bool:
 	spray.initial_velocity_max = 260.0 if big else 170.0
 	spray.damping_min = 180.0
 	spray.damping_max = 260.0
-	spray.scale_amount_min = 2.5
-	spray.scale_amount_max = 7.0 if big else 4.5
+	spray.texture = Art.SPARK
+	spray.scale_amount_min = SPARK_SCALE
+	spray.scale_amount_max = SPARK_SCALE * (2.8 if big else 1.8)
 	var fade := Gradient.new()
 	var tint := BIG_BURST_COLOR if big else BURST_COLOR
 	fade.set_color(0, tint)

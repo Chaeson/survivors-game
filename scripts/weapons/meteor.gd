@@ -1,11 +1,13 @@
 extends Node2D
 ## Falling star weapon: a marked circle, then one heavy blow to everything inside it.
+const Art = preload("res://scripts/fx_art.gd")
 signal landed
 
 const DELAY := 0.55
 const GLOW := 0.3
 const MARK := Color("ffd98a")
-const CORE := Color("fff6d8")
+const STAR_SIZE := 120.0
+const STAR_HEAD := Vector2(42, -30)
 
 var enemies: Node2D
 var radius := 72.0
@@ -43,14 +45,12 @@ func _strike() -> void:
 func _draw() -> void:
 	if not struck:
 		var closing := age / DELAY
-		draw_arc(Vector2.ZERO, radius, 0, TAU, 48, Color(MARK, 0.35 + 0.4 * closing), 2.0, true)
-		draw_circle(Vector2.ZERO, radius * closing, Color(MARK, 0.10))
-		# The star itself, dropping in from the upper right.
+		Art.stamp(self, Art.RUNE, Vector2.ZERO, radius * 2.0, Color(MARK, 0.35 + 0.5 * closing))
+		Art.stamp(self, Art.RING, Vector2.ZERO, radius * 2.0 * closing, Color(MARK, 0.5))
+		# The star itself, dropping in from the upper right. Its head sits at the
+		# lower left of the picture, so the picture is drawn up and to the right of it.
 		var star := Vector2(170, -430) * (1.0 - closing)
-		draw_line(star + Vector2(46, -116), star, Color(MARK, 0.55), 5.0, true)
-		draw_circle(star, 9.0, CORE)
+		Art.stamp(self, Art.METEOR, star + STAR_HEAD, STAR_SIZE)
 		return
 	var fade := 1.0 - (age - DELAY) / GLOW
-	draw_circle(Vector2.ZERO, radius, Color(MARK, 0.45 * fade))
-	draw_circle(Vector2.ZERO, radius * 0.55, Color(CORE, 0.6 * fade))
-	draw_arc(Vector2.ZERO, radius * (1.25 - 0.25 * fade), 0, TAU, 48, Color(CORE, fade), 3.0, true)
+	Art.stamp(self, Art.BLAST, Vector2.ZERO, radius * (2.9 - 0.5 * fade), Color(1, 1, 1, fade))

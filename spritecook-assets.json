@@ -248,5 +248,85 @@
     "asset_id": "3c48c4ac-c790-49b3-8988-fca46c0250d3",
     "sha12": "a7f4daaa43c9",
     "label": "assets/sprites/fx/star_pale.png"
+  },
+  {
+    "asset_id": "04272185-49da-4454-86a2-5764f8571f66",
+    "sha12": "344a2468ae9a",
+    "label": "assets/sprites/fx/lance.png"
+  },
+  {
+    "asset_id": "0f64e069-13e0-4278-8acc-123be09a4e21",
+    "sha12": "c26319e68b56",
+    "label": "assets/sprites/fx/meteor.png"
+  },
+  {
+    "asset_id": "6ed05df7-ac80-4dd3-93a9-8a89d198495a",
+    "sha12": "e6035ba2a056",
+    "label": "assets/sprites/fx/blast.png"
+  },
+  {
+    "asset_id": "3e5c94af-df4a-48d3-95b1-abad1307c7c5",
+    "sha12": "0207ac47f3b5",
+    "label": "assets/sprites/fx/thorns.png"
+  },
+  {
+    "asset_id": "d843ebeb-e8b0-408b-9e44-cf87ed812987",
+    "sha12": "4d8e51eeb866",
+    "label": "assets/sprites/fx/wisp.png"
+  },
+  {
+    "asset_id": "6d9bc7a6-b23a-4019-accf-96084702d108",
+    "sha12": "cffe57cc3fbf",
+    "label": "assets/sprites/fx/ring.png"
+  },
+  {
+    "asset_id": "b4b36f3f-9da7-4fb0-b11c-2c10a0197db5",
+    "sha12": "c404c7275030",
+    "label": "assets/sprites/fx/ward.png"
+  },
+  {
+    "asset_id": "bba20f28-1925-4b99-85fc-4dcbdab18248",
+    "sha12": "2d7b7933d8ac",
+    "label": "assets/sprites/fx/lightning.png"
+  },
+  {
+    "asset_id": "919b2b9e-3e4c-44a8-9b59-1bed84950c86",
+    "sha12": "cb7ddbbf4611",
+    "label": "assets/sprites/fx/potion.png"
+  },
+  {
+    "asset_id": "cf12e7e5-a776-41b0-b9b2-141c7de9d9f8",
+    "sha12": "ba6e32b4fcae",
+    "label": "assets/sprites/fx/magnet.png"
+  },
+  {
+    "asset_id": "8a5e489c-34fb-4988-af0b-aa770c599abf",
+    "sha12": "3640de80b3e7",
+    "label": "assets/sprites/fx/bomb.png"
+  },
+  {
+    "asset_id": "959e44f7-7171-4e42-b2b7-ea5f908658d0",
+    "sha12": "e664787d0a05",
+    "label": "assets/sprites/fx/orb.png"
+  },
+  {
+    "asset_id": "b7a21ebd-6fbc-4ccb-bc24-ad11f21814cf",
+    "sha12": "f28224974971",
+    "label": "assets/sprites/fx/rune.png"
+  },
+  {
+    "asset_id": "deb05452-fa19-4ca2-a949-58ca3fbf80eb",
+    "sha12": "59ecbdd5acb5",
+    "label": "assets/sprites/fx/spikes.png"
+  },
+  {
+    "asset_id": "2dba8d98-2110-4de2-b90a-ccb71c425f6d",
+    "sha12": "9d0ee3ebc250",
+    "label": "assets/sprites/fx/chest.png"
+  },
+  {
+    "asset_id": "dc953961-cf02-4e09-9149-11c08876e620",
+    "sha12": "db54d7c41261",
+    "label": "assets/sprites/fx/spark.png"
   }
 ]

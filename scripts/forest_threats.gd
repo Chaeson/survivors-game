@@ -1,5 +1,6 @@
 extends Node2D
 ## One warning at a time keeps a safe route readable even in a dense wave.
+const Art = preload("res://scripts/fx_art.gd")
 signal summon_requested(points: PackedVector2Array)
 
 enum Attack { NONE, POUNCE, THORNS, SUMMON, VOLLEY, CHARGE }
@@ -9,6 +10,10 @@ const THORN_RADIUS := 68.0
 const ORB_SPEED := 165.0
 const ORB_LIFETIME := 2.6
 const ORB_HIT_RADIUS := 21.0
+const ORB_SIZE := 40.0
+const LANE_STEP := 34.0
+const SPIKES_HEIGHT := 150.0
+const SPIKES_FOOT := 34.0
 const FIRE := Color("ff795a")
 const GOLD := Color("ffdd9a")
 const MAGIC := Color("ff6683")
@@ -174,12 +179,7 @@ func _draw() -> void:
 		_draw_thorns()
 	if orb_time > 0.0:
 		for direction in orb_directions:
-			var point := orb_origin + direction * _orb_radius()
-			draw_line(point - direction * 22, point, Color(MAGIC, 0.45), 6.0)
-			draw_circle(point, 15, Color(MAGIC, 0.22))
-			draw_circle(point, 9, Color("751741"))
-			draw_circle(point, 7, MAGIC)
-			draw_circle(point, 4, Color("fff0be"))
+			Art.stamp(self, Art.ORB, orb_origin + direction * _orb_radius(), ORB_SIZE)
 	if attack == Attack.NONE or not is_instance_valid(caster):
 		return
 	var progress := clampf(1.0 - remaining / windup, 0.0, 1.0)
@@ -193,49 +193,30 @@ func _draw() -> void:
 				_draw_rune(point, 32, LEAF, progress)
 		Attack.VOLLEY:
 			for direction in marks:
-				draw_line(origin + direction * 46, origin + direction * 255, Color(MAGIC, 0.48), 2)
-				draw_circle(origin + direction * 52, 3 + 6 * progress, MAGIC)
+				Art.stamp(self, Art.ORB, origin + direction * 52, 8.0 + 22.0 * progress)
 			_draw_rune(origin, 51, MAGIC, progress)
 
 
+## A pounce or charge: the landing circle, and a path of sparks that lights up as it winds up.
 func _draw_lane(progress: float) -> void:
-	var direction := origin.direction_to(aim)
-	var across := direction.orthogonal()
 	var radius: float = caster._contact_range()
-	draw_line(origin, aim, Color(FIRE, 0.13 + progress * 0.12), radius * 2.0)
-	for side in [-1, 1]:
-		var offset: Vector2 = across * radius * side
-		draw_line(origin + offset, aim + offset, Color(FIRE, 0.8), 2.0)
-	draw_arc(aim, radius, direction.angle() - PI / 2, direction.angle() + PI / 2, 20, FIRE, 2)
-	for step in [0.32, 0.60, 0.88]:
-		var tip := origin.lerp(aim, step)
-		for side in [-1, 1]:
-			draw_line(tip - direction * 11 + across * side * 10, tip, GOLD if progress >= step else FIRE, 3)
+	var steps := maxi(2, roundi(origin.distance_to(aim) / LANE_STEP))
+	for i in range(1, steps):
+		var along := float(i) / steps
+		Art.stamp(self, Art.SPARK, origin.lerp(aim, along), radius * 0.9, GOLD if progress >= along else Color(FIRE, 0.7))
+	_draw_rune(aim, radius, FIRE, progress)
 
 
 func _draw_rune(point: Vector2, radius: float, color: Color, progress: float) -> void:
-	draw_circle(point, radius, Color(color, 0.14 + progress * 0.13))
-	draw_arc(point, radius, 0, TAU, 48, color, 2.5)
-	draw_arc(point, radius * (1.0 - progress), 0, TAU, 48, GOLD, 1.6)
-	for i in range(8):
-		var direction := Vector2.RIGHT.rotated(i * TAU / 8.0)
-		draw_line(point + direction * (radius - 6), point + direction * (radius + 3), GOLD, 2.5)
+	Art.stamp(self, Art.RUNE, point, radius * 2.2, Color(color, 0.55 + 0.45 * progress))
+	Art.stamp(self, Art.RING, point, radius * 2.0 * (1.0 - progress), GOLD)
 
 
 func _draw_thorns() -> void:
 	var growth := sin(PI * pow(1.0 - eruption / 0.46, 0.65))
 	if growth < 0.04:
 		return
-	draw_circle(aim, THORN_RADIUS, Color(FIRE, growth * 0.21))
-	for i in range(9):
-		var direction := Vector2.RIGHT.rotated(i * 2.4)
-		var base := aim + direction * (17.0 * sqrt(i))
-		var tip := base + Vector2(17 * direction.x, -56 + direction.y * 18) * growth
-		# Keep the bend between the tip and root throughout the emergence.
-		var elbow := base.lerp(tip, 0.48) - Vector2(direction.x * 9 * growth, 0)
-		draw_colored_polygon(PackedVector2Array([
-			base + Vector2(-9, 4), elbow + Vector2(-6, 0), tip,
-			elbow + Vector2(5, 0), base + Vector2(9, 4),
-		]), Color("511d36"))
-		draw_line(elbow + Vector2(4, 0), tip, GOLD, 3.0)
-		draw_line(base + Vector2(6, 1), elbow + Vector2(4, 0), FIRE, 4.0)
+	Art.stamp(self, Art.RUNE, aim, THORN_RADIUS * 2.2, Color(FIRE, growth * 0.6))
+	# The spikes grow out of the ground, so the foot of the picture stays put.
+	var height := SPIKES_HEIGHT * growth
+	Art.stamp(self, Art.SPIKES, aim + Vector2(0, SPIKES_FOOT - height * 0.5), height)

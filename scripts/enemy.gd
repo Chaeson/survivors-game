@@ -1,4 +1,5 @@
 extends CharacterBody2D
+const Art = preload("res://scripts/fx_art.gd")
 
 const Bestiary = preload("res://scripts/forest_bestiary.gd")
 
@@ -193,26 +194,11 @@ func _draw() -> void:
 	if is_elite or enraged:
 		var aura := Color("ff6742") if enraged else Color("bf79ff")
 		var foot := Vector2(0, shadow.position.y)
-		draw_set_transform(foot, 0, Vector2(1, 0.39))
-		draw_circle(Vector2.ZERO, 24, Color(aura, 0.24))
-		draw_arc(Vector2.ZERO, 23, 0, TAU, 36, aura, 2.5)
-		draw_arc(Vector2.ZERO, 27, 0, TAU, 36, Color(aura, 0.46), 1.8)
-		draw_set_transform(Vector2.ZERO)
-		for side in [-1, 1]:
-			var tip := Vector2(side * 20, -12)
-			draw_colored_polygon(PackedVector2Array([
-				tip + Vector2(0, -6), tip + Vector2(2, 0),
-				tip + Vector2(0, 6), tip + Vector2(-2, 0),
-			]), aura.lightened(0.28))
+		Art.stamp(self, Art.RING, foot, 62.0, aura, 0.0, 0.39)
+		Art.stamp(self, Art.RUNE, foot, 48.0, Color(aura, 0.6), 0.0, 0.39)
 	if not is_boss:
 		return
 	if enraged:
 		draw_rect(Rect2(-25, -43, 50, 8), Color("cd271f99"))
 	draw_rect(Rect2(-22, -41, 44, 4), Color("100e19"))
 	draw_rect(Rect2(-21, -40, 42.0 * health / max_health, 2), Color("ee785e"))
-	for x in [-24, 24]:
-		var point := Vector2(x, -39)
-		draw_colored_polygon(PackedVector2Array([
-			point + Vector2(-2, 0), point + Vector2(0, -2),
-			point + Vector2(2, 0), point + Vector2(0, 2),
-		]), Color("e8bf75"))

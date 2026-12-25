@@ -1,5 +1,6 @@
 extends Node2D
 ## Short-lived costume particles follow the footsteps in world space.
+const Art = preload("res://scripts/fx_art.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const LIFETIME := 0.28
 const SPACING := 17.0
@@ -35,12 +36,4 @@ func _draw() -> void:
 		var fraction := (age - times[index]) / LIFETIME
 		var tint := Color(Wardrobe.ACCENTS[skin], (1.0 - fraction) * 0.78)
 		var point := to_local(steps[index]) + Vector2(5.0 * sin(times[index] * 40.0), -19.0 * fraction)
-		var size := 4.0 * (1.0 - fraction)
-		if skin == 1:
-			draw_colored_polygon(PackedVector2Array([point + Vector2.UP * size * 1.6, point + Vector2.RIGHT * size,
-				point + Vector2.DOWN * size * 1.6, point + Vector2.LEFT * size]), tint)
-		elif skin == 2:
-			draw_line(point + Vector2.UP * size, point + Vector2.DOWN * size, tint, 2.0)
-			draw_line(point + Vector2.LEFT * size, point + Vector2.RIGHT * size, tint, 2.0)
-		else:
-			draw_arc(point, size, 0.4, 3.8, 9, tint, 2.0)
+		Art.stamp(self, Art.SPARK, point, 15.0 * (1.0 - fraction), tint)

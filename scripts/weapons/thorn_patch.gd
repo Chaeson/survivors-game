@@ -1,11 +1,12 @@
 extends Node2D
 ## Bramble weapon: a patch of thorns that keeps hurting whatever stands in it.
+const Art = preload("res://scripts/fx_art.gd")
 
 const LIFE := 2.4
 const TICK := 0.4
 const FADE := 0.35
-const GROUND := Color("2f6b3f")
-const THORN := Color("b9f08a")
+## Frost brambles are the same picture, cooled.
+const FROST := Color("a8e4ff")
 
 var enemies: Node2D
 var radius := 60.0
@@ -13,7 +14,6 @@ var damage := 9
 var chills := false
 var age := 0.0
 var tick_time := 0.0
-var spikes := PackedVector2Array()
 
 
 func setup(targets: Node2D, at: Vector2, reach: float, power: int, slow: bool) -> void:
@@ -22,8 +22,6 @@ func setup(targets: Node2D, at: Vector2, reach: float, power: int, slow: bool) -
 	radius = reach
 	damage = power
 	chills = slow
-	for i in 14:
-		spikes.append(Vector2.RIGHT.rotated(randf() * TAU) * radius * sqrt(randf()) * 0.86)
 
 
 func _process(delta: float) -> void:
@@ -50,8 +48,4 @@ func _bite() -> void:
 func _draw() -> void:
 	var rise := minf(1.0, age / 0.16)
 	var alpha := clampf((LIFE - age) / FADE, 0.0, 1.0)
-	draw_circle(Vector2.ZERO, radius * rise, Color(GROUND, 0.30 * alpha))
-	draw_arc(Vector2.ZERO, radius * rise, 0, TAU, 40, Color(THORN, 0.55 * alpha), 2.0, true)
-	for base in spikes:
-		var tip := base + Vector2(0, -17.0 * rise)
-		draw_colored_polygon(PackedVector2Array([base + Vector2(-4, 0), tip, base + Vector2(4, 0)]), Color(THORN, 0.9 * alpha))
+	Art.stamp(self, Art.THORNS, Vector2.ZERO, radius * 2.2 * rise, Color(FROST if chills else Color.WHITE, alpha))

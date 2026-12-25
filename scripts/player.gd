@@ -1,4 +1,5 @@
 extends CharacterBody2D
+const Art = preload("res://scripts/fx_art.gd")
 
 signal died
 signal hurt
@@ -18,6 +19,7 @@ enum WeaponType { SWORD, STAFF, MAGIC, DISC }
 
 @onready var visual: AnimatedSprite2D = $Visual
 
+const WARD_SIZE := 104.0
 const WEAPON_ACTIONS := {
 	WeaponType.SWORD: "slash",
 	WeaponType.STAFF: "spellcast",
@@ -187,11 +189,5 @@ func apply_upgrade(upgrade_id: String) -> void:
 
 
 func _draw() -> void:
-	if not ward_ready:
-		return
-	var center := Vector2(0, -4)
-	draw_circle(center, 48, Color("70ebcb17"))
-	draw_arc(center, 48, 0, TAU, 56, Color("82ebd883"), 1.7, true)
-	for angle in [0.0, PI]:
-		draw_arc(center, 48, angle - 0.63, angle + 0.63, 16, Color("aefff0"), 3.2, true)
-		draw_circle(center + Vector2.RIGHT.rotated(angle) * 48, 3.5, Color("ffe6ac"))
+	if ward_ready:
+		Art.stamp(self, Art.WARD, Vector2(0, -4), WARD_SIZE)

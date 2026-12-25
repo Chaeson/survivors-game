@@ -1,6 +1,7 @@
 extends Node2D
 ## Run-only weapons and reactive powers. The World pauses their cooldowns and animations together.
 ## Levels and numbers come from weapon_book.gd through the run's upgrades.
+const Art = preload("res://scripts/fx_art.gd")
 
 const RunUpgrades = preload("res://scripts/run_upgrades.gd")
 const Patch = preload("res://scripts/weapons/thorn_patch.gd")
@@ -15,7 +16,7 @@ const BRAMBLE_RANGE := 340.0
 const METEOR_RANGE := 430.0
 const AURA := Color("a9d1ad")
 const ICE := Color("87ddff")
-const BOLT := Color("b6a0ff")
+const BOLT_WIDTH := 30.0
 const THORNS := Color("ff9d80")
 
 signal cast(id: StringName)
@@ -95,16 +96,13 @@ func pulse(radius: float, power: int, color: Color) -> void:
 
 
 func ring(radius: float, color: Color) -> void:
-	var arc := Line2D.new()
+	var arc := Art.sprite(Art.RING, Vector2.ONE * radius * 2.0, color)
 	arc.position = player.position
-	arc.width = 3.0
-	arc.default_color = color
-	for i in 49:
-		arc.add_point(Vector2.RIGHT.rotated(i * TAU / 48.0) * radius)
 	add_child(arc)
-	arc.scale = Vector2.ONE * 0.68
+	var full := arc.scale
+	arc.scale = full * 0.68
 	var animation := arc.create_tween()
-	animation.tween_property(arc, "scale", Vector2.ONE, 0.23).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	animation.tween_property(arc, "scale", full, 0.23).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	animation.parallel().tween_property(arc, "modulate:a", 0.0, 0.4)
 	animation.tween_callback(arc.queue_free)
 
@@ -231,20 +229,11 @@ func chain_lightning() -> bool:
 
 
 func _bolt(start: Vector2, finish: Vector2) -> void:
-	var outer := Line2D.new()
-	var side := start.direction_to(finish).orthogonal()
-	outer.add_point(to_local(start))
-	for i in range(1, 6):
-		outer.add_point(to_local(start.lerp(finish, i / 6.0)) + side * (7 if i % 2 else -5))
-	outer.add_point(to_local(finish))
-	outer.width = 8
-	outer.default_color = Color(BOLT, 0.52)
-	var core := Line2D.new()
-	core.points = outer.points
-	core.width = 2.5
-	core.default_color = Color("f2edff")
-	outer.add_child(core)
-	add_child(outer)
-	var flash := outer.create_tween()
-	flash.tween_property(outer, "modulate:a", 0.0, 0.32)
-	flash.tween_callback(outer.queue_free)
+	var arc := Art.sprite(Art.LIGHTNING, Vector2(maxf(BOLT_WIDTH, start.distance_to(finish)), BOLT_WIDTH))
+	arc.position = to_local(start.lerp(finish, 0.5))
+	arc.rotation = start.angle_to_point(finish)
+	arc.flip_v = randf() < 0.5
+	add_child(arc)
+	var flash := arc.create_tween()
+	flash.tween_property(arc, "modulate:a", 0.0, 0.32)
+	flash.tween_callback(arc.queue_free)

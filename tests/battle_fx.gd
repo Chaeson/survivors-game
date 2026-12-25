@@ -5,6 +5,9 @@ extends SceneTree
 const Settings = preload("res://scripts/game_settings.gd")
 const Fx = preload("res://scripts/battle_fx.gd")
 const STAGE = preload("res://scenes/main.tscn")
+const BATTLE_SCRIPTS := ["projectile.gd", "orbit_blades.gd", "moon_spells.gd", "player.gd", "enemy.gd", "drop.gd",
+	"forest_threats.gd", "foot_trail.gd", "battle_fx.gd", "xp_gem.gd", "weapons/lance.gd", "weapons/meteor.gd",
+	"weapons/thorn_patch.gd", "weapons/wisp.gd"]
 var passed := 0
 var failed := 0
 var game
@@ -61,6 +64,13 @@ func _run() -> void:
 	foe.take_damage(7)
 	await frames(2)
 	check(foe.health == 493 and not fx.has_method("number") and fx._surface.get_child_count() == 1, "A hit lands without a floating number")
+	var shapes := PackedStringArray()
+	for path in BATTLE_SCRIPTS:
+		var source := FileAccess.get_file_as_string("res://scripts/" + path)
+		for call in ["draw_arc(", "draw_circle(", "draw_line(", "draw_colored_polygon(", "Line2D", "Polygon2D.new"]:
+			if source.is_empty() or call in source:
+				shapes.append(path + " " + call)
+	check(shapes.is_empty(), "Battle effects are pictures, not shapes drawn in code " + str(shapes))
 	if "--screenshots" in OS.get_cmdline_user_args():
 		fx.burst(hero.global_position + Vector2(0, 110))
 		fx.burst(hero.global_position + Vector2(-90, -160), true)

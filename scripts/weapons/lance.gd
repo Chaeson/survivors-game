@@ -1,5 +1,6 @@
 extends Node2D
 ## Frost lance weapon: flies straight, passes through everything and chills what it touches.
+const Art = preload("res://scripts/fx_art.gd")
 
 const SPEED := 780.0
 const LIFE := 0.75
@@ -50,9 +51,5 @@ func _pierce(from: Vector2, to: Vector2) -> void:
 
 func _draw() -> void:
 	var alpha := clampf((LIFE - age) / 0.2, 0.0, 1.0)
-	var half := width * 0.38
-	var shape := PackedVector2Array([Vector2(LENGTH * 0.5, 0), Vector2(-LENGTH * 0.2, -half),
-		Vector2(-LENGTH * 0.5, 0), Vector2(-LENGTH * 0.2, half)])
-	draw_colored_polygon(shape, Color(ICE, 0.85 * alpha))
-	draw_line(Vector2(-LENGTH * 0.5, 0), Vector2(LENGTH * 0.5, 0), Color(EDGE, alpha), 2.5, true)
-	draw_line(Vector2(-LENGTH * 1.3, 0), Vector2(-LENGTH * 0.5, 0), Color(ICE, 0.35 * alpha), half, true)
+	# The picture points right, like the lance: tip ahead, mist trailing behind.
+	Art.stamp(self, Art.LANCE, Vector2(-LENGTH * 0.4, 0), maxf(18.0, width * 0.8), Color(1, 1, 1, alpha))

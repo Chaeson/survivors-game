@@ -34,6 +34,7 @@ godot --headless -s tools/pack_sheet.gd -- <원본.png> <결과.png> hero
 | `assets/sprites/player/survivors/costumes/` | 서리꽃·새벽의 망토·붉은 달 × 6명 |
 | `assets/sprites/enemies/` | dusk, midnight, eclipse, abbey, frost, ember. 한 행이 한 종류 |
 | `assets/sprites/fx/` | 생존자별 기본 공격 6종(slash 수호자, star 사냥꾼, bolt 마도사, disc 추적자, smash 순례자, fan 무희), 쌍월의 칼날(orbit_blade), 경험치 보석(xp_gem). 생성본을 128~256픽셀로 줄인 것. `*_pale`은 의상 색을 입히기 위한 흑백본. 생존자와 그림의 짝은 `roster.gd`의 `fx` |
+| `assets/sprites/fx/` (계속) | 추가 무기(lance, meteor·blast, thorns, wisp), 주문(ring, lightning), 보호막(ward), 바닥 아이템(potion, magnet, bomb, chest), 보스 공격(orb, rune, spikes), 불티(spark). 전부 `scripts/fx_art.gd`에 모여 있고 `Art.stamp()`로 찍음 |
 | `assets/backgrounds/` | 바닥 moonlit_forest, cathedral, frost_floor, ember_floor · 장식 grove, relics, frost_props, ember_props · forest_title |
 
 장식 시트의 2행 3열은 불빛을 덧그리는 자리라 네 장 모두 등불이나 화로입니다.
@@ -46,6 +47,10 @@ godot --headless -s tools/pack_sheet.gd -- <원본.png> <결과.png> hero
 | 붉은 폐허 | 불씨 임프, 그을린 해골병, 잿불 사냥개 | 종탑의 파수꾼, 잿불 군주 |
 
 두 전장 모두 기존 몬스터 일부를 섞어 씁니다. 순서는 `scripts/stages.gd`에 있습니다.
+
+## 전투 이펙트 규칙
+
+전투 화면에는 선이나 도형을 코드로 그린 이펙트가 없습니다. 무기, 주문, 아이템, 보스 예고와 처치 파티클까지 모두 SpriteCook 그림이며, `tests/battle_fx.gd`가 전투 스크립트에 도형 그리기 호출이 남아 있지 않은지 검사합니다. 남겨 둔 것은 보스 체력 막대와 그림자뿐입니다. `ring`, `rune`, `spark`는 흑백이라 쓰는 곳에서 색을 입힙니다.
 
 ## 그림을 더할 때
 
